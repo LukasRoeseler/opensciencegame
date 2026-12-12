@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   BookMarked,
@@ -39,6 +39,7 @@ export function App() {
   const [unlockedHandbookIds, setUnlockedHandbookIds] = useState<string[]>([]);
   const [handbookOpen, setHandbookOpen] = useState(false);
   const [muted, setMuted] = useState(false);
+  const dossierRef = useRef<HTMLDivElement | null>(null);
 
   const currentCase = CASES[caseIndex];
   const phaseMeta = PHASE_META[currentCase.phase];
@@ -56,6 +57,7 @@ export function App() {
     setReadyToStamp(false);
     setStamped(false);
     setFeedback(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const handleStartShift = () => {
@@ -103,6 +105,9 @@ export function App() {
       type: 'good',
       text: `Stempel sitzt! Neues Wissen im Field Guide freigeschaltet.`,
     });
+    if (window.innerWidth < 1024 && dossierRef.current) {
+      dossierRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   const handleNextCase = () => {
@@ -110,6 +115,7 @@ export function App() {
     if (caseIndex < CASES.length - 1) {
       resetCaseState(caseIndex + 1);
     } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       setScreen('summary');
     }
   };
@@ -178,7 +184,7 @@ export function App() {
       )}
 
       {screen === 'playing' && (
-        <div className="min-h-screen desk-mat flex flex-col">
+        <div className="min-h-[100dvh] desk-mat flex flex-col overflow-x-hidden">
           {/* Top HUD Bar */}
           <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0d1d20]/90 backdrop-blur-md">
             <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
@@ -393,7 +399,7 @@ export function App() {
             </aside>
 
             {/* Right Column: Tactile Project Dossier on Desk */}
-            <section className="lg:col-span-8">
+            <section ref={dossierRef} className="lg:col-span-8 scroll-mt-16">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={currentCase.id}
@@ -449,7 +455,7 @@ export function App() {
           </main>
 
           {/* Mobile Sticky Bottom Thumb Dock for Stamp / Next */}
-          <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-white/15 bg-[#0d1d20]/95 backdrop-blur-md p-3">
+          <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-white/15 bg-[#0d1d20]/95 backdrop-blur-md px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
             <div className="max-w-xl mx-auto flex items-center gap-2.5">
               {!stamped ? (
                 <button

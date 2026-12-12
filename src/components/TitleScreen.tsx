@@ -26,7 +26,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const [showCasePicker, setShowCasePicker] = useState(false);
 
   return (
-    <div className="min-h-screen desk-mat flex flex-col justify-between p-4 sm:p-8">
+    <div className="min-h-[100dvh] desk-mat flex flex-col justify-between p-4 sm:p-8 overflow-x-hidden">
       {/* Top Bar */}
       <header className="max-w-5xl w-full mx-auto flex items-center justify-between">
         <div className="flex items-center gap-2 font-mono-code text-xs text-teal-200/70">

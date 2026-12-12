@@ -19,7 +19,7 @@ export const ShiftSummary: React.FC<ShiftSummaryProps> = ({
   totalHandbook,
 }) => {
   return (
-    <div className="min-h-screen desk-mat py-6 px-4 sm:py-10 sm:px-6 flex items-center justify-center">
+    <div className="min-h-[100dvh] desk-mat py-6 px-4 sm:py-10 sm:px-6 flex items-center justify-center overflow-x-hidden">
       <motion.div
         initial={{ opacity: 0, y: 20, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
