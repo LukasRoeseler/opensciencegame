@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: var(--font-sans);
+    overscroll-behavior: none;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+/* Tactile Drafting Mat Background */
+.desk-mat {
+  background-color: #102428;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(255, 224, 166, 0.12), transparent 65%),
+    linear-gradient(rgba(148, 210, 198, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 210, 198, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px, 28px 28px;
+}
+
+/* Tactile Paper Surface */
+.paper-sheet {
+  background-color: #f8f3e8;
+  background-image:
+    radial-gradient(rgba(120, 95, 65, 0.045) 1px, transparent 0),
+    linear-gradient(180deg, #fbf7ee 0%, #f4ede0 100%);
+  background-size: 16px 16px, 100% 100%;
+  box-shadow:
+    0 2px 4px rgba(8, 18, 20, 0.25),
+    0 12px 32px rgba(5, 14, 16, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.paper-folder {
+  background: linear-gradient(180deg, #e7d8bc 0%, #dcc8a4 100%);
+  box-shadow: 0 8px 24px rgba(5, 14, 16, 0.38);
+}
+
+/* Subtle Stamp Ink Texture */
+.stamp-ink {
+  mix-blend-mode: multiply;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.1));
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 190, 184, 0.25);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 190, 184, 0.45);
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 3.4s ease-in-out infinite;
+}
