@@ -169,6 +169,139 @@ class SoundEngine {
     });
   }
 
+  private noise(ctx: AudioContext, seconds: number, decay = 0.3) {
+    const n = Math.floor(ctx.sampleRate * seconds);
+    const buffer = ctx.createBuffer(1, n, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (n * decay));
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    return src;
+  }
+
+  /** picking the stamp up: wooden tick + small airy lift */
+  public playStampLift() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(820, now);
+    osc.frequency.exponentialRampToValueAtTime(480, now + 0.04);
+    g.gain.setValueAtTime(0.09, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.06);
+
+    const air = this.noise(ctx, 0.16, 0.6);
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.Q.value = 1.4;
+    f.frequency.setValueAtTime(700, now);
+    f.frequency.exponentialRampToValueAtTime(2200, now + 0.15);
+    const ag = ctx.createGain();
+    ag.gain.setValueAtTime(0.001, now);
+    ag.gain.linearRampToValueAtTime(0.05, now + 0.05);
+    ag.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    air.connect(f).connect(ag).connect(ctx.destination);
+    air.start(now);
+  }
+
+  /** the stamp swooshing down */
+  public playStampDown() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const air = this.noise(ctx, 0.15, 0.9);
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.Q.value = 1.1;
+    f.frequency.setValueAtTime(2400, now);
+    f.frequency.exponentialRampToValueAtTime(500, now + 0.14);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.09, now + 0.1);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    air.connect(f).connect(g).connect(ctx.destination);
+    air.start(now);
+  }
+
+  /** KA-CHUNK: sub thud + wooden body + paper slap (+ chime if the case was perfect) */
+  public playStampHit(perfect: boolean) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const out = ctx.createDynamicsCompressor();
+    out.threshold.value = -10;
+    out.ratio.value = 4;
+    out.connect(ctx.destination);
+
+    // sub thud
+    const sub = ctx.createOscillator();
+    const sg = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(150, now);
+    sub.frequency.exponentialRampToValueAtTime(36, now + 0.2);
+    sg.gain.setValueAtTime(0.6, now);
+    sg.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    sub.connect(sg).connect(out);
+    sub.start(now);
+    sub.stop(now + 0.28);
+
+    // wooden body knock
+    const body = ctx.createOscillator();
+    const bg = ctx.createGain();
+    body.type = 'triangle';
+    body.frequency.setValueAtTime(240, now);
+    body.frequency.exponentialRampToValueAtTime(110, now + 0.07);
+    bg.gain.setValueAtTime(0.28, now);
+    bg.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    body.connect(bg).connect(out);
+    body.start(now);
+    body.stop(now + 0.1);
+
+    // paper slap
+    const slap = this.noise(ctx, 0.09, 0.18);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 3200;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.5, now);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    slap.connect(lp).connect(ng).connect(out);
+    slap.start(now);
+
+    // rubber "squish" tail
+    const squish = this.noise(ctx, 0.12, 0.5);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 420;
+    bp.Q.value = 3;
+    const qg = ctx.createGain();
+    qg.gain.setValueAtTime(0.001, now + 0.03);
+    qg.gain.linearRampToValueAtTime(0.12, now + 0.06);
+    qg.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    squish.connect(bp).connect(qg).connect(out);
+    squish.start(now);
+
+    const notes = perfect ? [783.99, 987.77, 1174.66, 1567.98] : [196, 155.56];
+    notes.forEach((freq, idx) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = perfect ? 'triangle' : 'square';
+      const t = now + 0.1 + idx * (perfect ? 0.06 : 0.13);
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(perfect ? 0.08 : 0.04, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, t + (perfect ? 0.55 : 0.2));
+      o.connect(g).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + 0.6);
+    });
+  }
+
   public playStamp() {
     const ctx = this.ensureContext();
     if (!ctx) return;

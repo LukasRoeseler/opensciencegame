@@ -35,6 +35,15 @@ interface Props {
 }
 
 type Stage = 'work' | 'stamped' | 'review';
+interface StampHit {
+  x: number;
+  y: number;
+  rot: number;
+  missed: number;
+  id: number;
+}
+/** ms from pressing until the rubber hits the paper (matches .stamp-press keyframes) */
+const IMPACT = 150;
 interface Pop {
   id: number;
   x: number;
@@ -76,6 +85,11 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
   const [drag, setDrag] = useState<{ tool: ToolId; x: number; y: number } | null>(null);
   const [dropKey, setDropKey] = useState<string | null>(null);
   const [tut, setTut] = useState(tutorial ? 0 : -1);
+  const [stampArmed, setStampArmed] = useState(false);
+  const [stampAt, setStampAt] = useState<StampHit | null>(null);
+  const [stampHover, setStampHover] = useState<{ x: number; y: number } | null>(null);
+  const [stampDrag, setStampDrag] = useState<{ x: number; y: number } | null>(null);
+  const [hit, setHit] = useState(false);
 
   const stats = useRef({ found: 0, mistakes: 0, hints: 0, missed: [] as MissedItem[], start: Date.now() });
   const docStart = useRef(Date.now());
@@ -83,6 +97,9 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
   const segEls = useRef<Record<string, HTMLSpanElement | null>>({});
   const dragRef = useRef<{ tool: ToolId; sx: number; sy: number; moved: boolean } | null>(null);
   const popId = useRef(0);
+  const articleRef = useRef<HTMLElement | null>(null);
+  const stampDragRef = useRef<{ sx: number; sy: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
 
   const issues = useMemo(() => {
     const out: string[] = [];
@@ -105,6 +122,10 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
     setStage('work');
     setThump(false);
     setLeaving(false);
+    setStampArmed(false);
+    setStampAt(null);
+    setStampHover(null);
+    setHit(false);
     docStart.current = Date.now();
     scrollRef.current?.scrollTo({ top: 0 });
     sound.playPaper();
@@ -194,49 +215,140 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
     } else finishDay();
   };
 
-  const doStamp = () => {
+  /** article-relative point, clamped so the imprint stays on the sheet */
+  const toPaper = (cx: number, cy: number) => {
+    const a = articleRef.current;
+    if (!a) return null;
+    const r = a.getBoundingClientRect();
+    if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return null;
+    const half = Math.min(115, r.width / 2);
+    return {
+      x: Math.min(Math.max(cx - r.left, half), r.width - half),
+      y: Math.min(Math.max(cy - r.top, 40), r.height - 34),
+    };
+  };
+
+  const defaultSpot = () => {
+    const a = articleRef.current;
+    if (!a) return { x: 200, y: 200 };
+    const r = a.getBoundingClientRect();
+    const top = Math.max(r.top, 60);
+    const bottom = Math.min(r.bottom, window.innerHeight - 190);
+    return { x: r.width / 2, y: Math.max(40, (top + bottom) / 2 - r.top) };
+  };
+
+  const pressStamp = (pos?: { x: number; y: number }) => {
+    if (stage !== 'work') return;
+    const spot = pos ?? defaultSpot();
+    const open = issues.filter((k) => !fixed[k]);
+    const perfect = open.length === 0;
+    setStage('stamped');
+    setArmed(null);
+    setPicked(null);
+    setHintKey(null);
+    setStampArmed(false);
+    setStampHover(null);
+    setStampAt({ ...spot, rot: -15 + Math.random() * 17, missed: open.length, id: Date.now() });
+    sound.playStampDown();
+    if (tut >= 0) {
+      setTut(-1);
+      onTutorialDone();
+    }
+
+    const r = articleRef.current?.getBoundingClientRect();
+    const at = r ? { x: r.left + spot.x, y: r.top + spot.y - 40 } : undefined;
+
+    setTimeout(() => {
+      sound.playStampHit(perfect);
+      vibrate(perfect ? [35, 30, 20] : 60);
+      setThump(true);
+      setHit(true);
+      setTimeout(() => setHit(false), 300);
+      if (!perfect) setMissedKeys(open);
+    }, IMPACT);
+
+    if (perfect) {
+      const secs = (Date.now() - docStart.current) / 1000;
+      const bonus = Math.min(200, Math.max(0, Math.round(((100 - secs) * 2) / 10) * 10));
+      if (bonus > 0) {
+        setScore((s) => s + bonus);
+        setTimeout(() => pop(null, `Tempo +${bonus}`, false, at), IMPACT + 260);
+      }
+      setTimeout(nextDoc, 1550);
+    } else {
+      const penalty = 50 * open.length;
+      setScore((s) => Math.max(0, s - penalty));
+      setCombo(0);
+      setTimeout(() => pop(null, `−${penalty}`, true, at), IMPACT + 260);
+      open.forEach((k) => {
+        const sg = segAt(doc, k)!;
+        stats.current.missed.push({ kind: doc.kind, original: sg.t, to: sg.fix!.to, note: sg.fix!.note, tool: sg.fix!.tools[0] });
+      });
+      setTimeout(() => setStage('review'), IMPACT + 650);
+    }
+  };
+
+  const onBigStamp = () => {
+    if (suppressClick.current) {
+      suppressClick.current = false;
+      return;
+    }
     if (stage === 'review') {
       sound.playClick();
       nextDoc();
       return;
     }
     if (stage !== 'work') return;
-    const open = issues.filter((k) => !fixed[k]);
-    setStage('stamped');
+    if (stampArmed) {
+      pressStamp();
+      return;
+    }
+    sound.playStampLift();
+    setStampArmed(true);
     setArmed(null);
     setPicked(null);
-    setHintKey(null);
-    setThump(true);
-    sound.playStamp();
-    vibrate(40);
-    if (tut >= 0) {
-      setTut(-1);
-      onTutorialDone();
-    }
+  };
 
-    const stampRect = document.getElementById('bigstamp')?.getBoundingClientRect();
-    const at = stampRect ? { x: stampRect.left + stampRect.width / 2, y: stampRect.top } : undefined;
-
-    if (open.length === 0) {
-      const secs = (Date.now() - docStart.current) / 1000;
-      const bonus = Math.min(200, Math.max(0, Math.round(((100 - secs) * 2) / 10) * 10));
-      if (bonus > 0) {
-        setScore((s) => s + bonus);
-        setTimeout(() => pop(null, `Tempo +${bonus}`, false, at), 250);
+  const bigStampHandlers = {
+    onPointerDown: (e: React.PointerEvent) => {
+      if (stage !== 'work') return;
+      stampDragRef.current = { sx: e.clientX, sy: e.clientY, moved: false };
+      try {
+        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      } catch {
+        /* synthetic events */
       }
-      setTimeout(nextDoc, 1250);
-    } else {
-      const penalty = 50 * open.length;
-      setScore((s) => Math.max(0, s - penalty));
-      setCombo(0);
-      setTimeout(() => pop(null, `−${penalty}`, true, at), 250);
-      open.forEach((k) => {
-        const sg = segAt(doc, k)!;
-        stats.current.missed.push({ kind: doc.kind, original: sg.t, to: sg.fix!.to, note: sg.fix!.note, tool: sg.fix!.tools[0] });
-      });
-      setMissedKeys(open);
-      setTimeout(() => setStage('review'), 650);
-    }
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const d = stampDragRef.current;
+      if (!d) return;
+      if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 8) {
+        d.moved = true;
+        sound.playStampLift();
+        setArmed(null);
+        setPicked(null);
+      }
+      if (d.moved) {
+        setStampDrag({ x: e.clientX, y: e.clientY });
+        setStampHover(toPaper(e.clientX, e.clientY));
+      }
+    },
+    onPointerUp: (e: React.PointerEvent) => {
+      const d = stampDragRef.current;
+      stampDragRef.current = null;
+      if (!d?.moved) return;
+      suppressClick.current = true;
+      setTimeout(() => (suppressClick.current = false), 80);
+      setStampDrag(null);
+      setStampHover(null);
+      const p = toPaper(e.clientX, e.clientY);
+      if (p) pressStamp(p);
+    },
+    onPointerCancel: () => {
+      stampDragRef.current = null;
+      setStampDrag(null);
+      setStampHover(null);
+    },
   };
 
   const takeHint = () => {
@@ -256,6 +368,8 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
   const onToolTap = (tool: ToolId) => {
     if (stage === 'review') return;
     sound.playClick();
+    setStampArmed(false);
+    setStampHover(null);
     if (picked) {
       apply(tool, picked);
       return;
@@ -265,7 +379,7 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
   };
 
   const onSegTap = (key: string) => {
-    if (stage !== 'work' || fixed[key]) return;
+    if (stage !== 'work' || fixed[key] || stampArmed) return;
     if (armed) {
       apply(armed, key);
     } else {
@@ -325,10 +439,15 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const n = Number(e.key);
     if (n >= 1 && n <= day.tools.length) onToolTap(day.tools[n - 1]);
-    else if (e.key === 'Enter') doStamp();
+    else if (e.key === 'Enter') {
+      if (stage === 'review') onBigStamp();
+      else pressStamp();
+    }
     else if (e.key === 'Escape') {
       setArmed(null);
       setPicked(null);
+      setStampArmed(false);
+      setStampHover(null);
     } else if (e.key.toLowerCase() === 'h') takeHint();
   };
   useEffect(() => {
@@ -351,7 +470,9 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
         : tut === 2
           ? 'Genau so! Finde die zweite Stelle.'
           : tut === 3
-            ? 'Alles erledigt? Dann: Freigeben!'
+            ? stampArmed
+              ? 'Jetzt aufs Papier tippen – wohin du willst!'
+              : 'Alles erledigt? Nimm den Stempel und drück ihn aufs Papier!'
             : null;
 
   return (
@@ -395,7 +516,7 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
       </header>
 
       {/* ─── paper ─── */}
-      <main ref={scrollRef} className="scroll-soft relative flex-1 overflow-y-auto overflow-x-hidden">
+      <main ref={scrollRef} className={`scroll-soft relative flex-1 overflow-y-auto overflow-x-hidden ${hit ? 'hit-shake' : ''}`}>
         <div className="mx-auto w-full max-w-[720px] px-3 pb-10 pt-3 sm:px-6 sm:pt-6">
           <div
             key={doc.id}
@@ -410,10 +531,22 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
             </div>
 
             <article
+              ref={articleRef}
               className={`paper rounded-[3px] px-4 pb-7 pt-6 sm:px-10 sm:pb-10 sm:pt-8 ${thump ? 'thump' : ''} ${
                 armed ? 'armed' : ''
-              }`}
+              } ${stampArmed ? 'stamp-armed' : ''} ${stampArmed && stampHover ? 'stamp-hovering' : ''}`}
               style={{ '--tool': armedTool?.color } as CSSProperties}
+              onClick={(e) => {
+                if (!stampArmed || stage !== 'work') return;
+                const p = toPaper(e.clientX, e.clientY);
+                if (p) pressStamp(p);
+              }}
+              onPointerMove={(e) => {
+                if (stampArmed && e.pointerType === 'mouse') setStampHover(toPaper(e.clientX, e.clientY));
+              }}
+              onPointerLeave={() => {
+                if (!stampDrag) setStampHover(null);
+              }}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="f-cond text-[12.5px] text-[#7d6e55] sm:text-[13.5px]">{doc.kind}</div>
@@ -526,16 +659,54 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
                 ))}
               </div>
 
-              {/* stamp imprint */}
-              {stage !== 'work' && (
-                <div className="pointer-events-none absolute left-1/2 top-[34%] -translate-x-1/2">
-                  <div className="imprint-in">
-                    <div
-                      className="imprint whitespace-nowrap px-4 py-1 text-[30px] sm:text-[44px]"
-                      style={{ color: missedKeys.length ? 'var(--red)' : 'var(--accent)' }}
-                    >
-                      {missedKeys.length ? `${missedKeys.length} übersehen` : 'Freigegeben'}
+              {/* where the stamp would land */}
+              {stage === 'work' && stampHover && (stampArmed || stampDrag) && (
+                <div
+                  className="pointer-events-none absolute z-10"
+                  style={{ left: stampHover.x, top: stampHover.y, transform: 'translate(-50%, -50%) rotate(-8deg)' }}
+                >
+                  <Imprint missed={openCount} ghost />
+                  {!stampDrag && (
+                    <div className="stamp-hover absolute left-1/2 top-1/2">
+                      <RubberStamp missed={openCount} />
                     </div>
+                  )}
+                </div>
+              )}
+
+              {/* the actual stamp: falls, hits, lifts off – the imprint stays */}
+              {stampAt && (
+                <div
+                  key={stampAt.id}
+                  className="pointer-events-none absolute z-10"
+                  style={{
+                    left: stampAt.x,
+                    top: stampAt.y,
+                    transform: `translate(-50%, -50%) rotate(${stampAt.rot}deg)`,
+                  }}
+                >
+                  <div className="stamp-ripple" style={{ color: stampAt.missed ? 'var(--red)' : 'var(--accent)' }} />
+                  <div className="imprint-hit">
+                    <Imprint missed={stampAt.missed} />
+                  </div>
+                  {SPLATS.map((sp, i) => (
+                    <span
+                      key={i}
+                      className="splat"
+                      style={
+                        {
+                          left: `${50 + sp[0]}%`,
+                          top: `${50 + sp[1]}%`,
+                          width: sp[2],
+                          height: sp[2],
+                          background: stampAt.missed ? 'var(--red)' : 'var(--accent)',
+                          '--sd': `${IMPACT + i * 12}ms`,
+                        } as CSSProperties
+                      }
+                    />
+                  ))}
+                  <div className="stamp-press absolute left-1/2 top-1/2">
+                    <RubberStamp missed={stampAt.missed} />
                   </div>
                 </div>
               )}
@@ -553,6 +724,8 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
             </div>
           ) : stage === 'review' ? (
             <span className="text-[#f0b49a]">Rot markiert: Das hätte noch gefehlt.</span>
+          ) : stampArmed && stage === 'work' ? (
+            <span className="text-[#f6dd6c]">Stempel bereit – tippe aufs Papier, wo er hin soll.</span>
           ) : armedTool ? (
             <span className="truncate">
               <b
@@ -587,14 +760,18 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
           </div>
           <button
             id="bigstamp"
-            onClick={doStamp}
-            className={`bigstamp flex w-[80px] shrink-0 flex-col items-center justify-center gap-1 sm:w-[124px] ${
+            onClick={onBigStamp}
+            {...bigStampHandlers}
+            className={`bigstamp flex w-[80px] shrink-0 touch-none flex-col items-center justify-center gap-1 sm:w-[124px] ${
               (allFixed && stage === 'work') || stage === 'review' ? 'ready' : ''
-            }`}
+            } ${stampArmed || stampDrag ? 'lifted' : ''}`}
             aria-label={stage === 'review' ? 'Weiter' : 'Freigeben'}
+            title="Antippen und aufs Papier tippen – oder direkt aufs Papier ziehen (Enter: Mitte)"
           >
             {stage === 'review' ? <ArrowRight size={26} /> : <Stamp size={26} />}
-            <span className="f-cond text-[11px] sm:text-[13px]">{stage === 'review' ? 'Weiter' : 'Freigeben'}</span>
+            <span className="f-cond text-[11px] sm:text-[13px]">
+              {stage === 'review' ? 'Weiter' : stampArmed ? 'Aufs Papier!' : 'Freigeben'}
+            </span>
           </button>
         </div>
       </footer>
@@ -616,6 +793,15 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
           </div>
         ))}
       </div>
+
+      {/* big stamp while dragged */}
+      {stampDrag && (
+        <div className="pointer-events-none fixed z-50" style={{ left: stampDrag.x, top: stampDrag.y }}>
+          <div className="stamp-carried">
+            <RubberStamp missed={openCount} />
+          </div>
+        </div>
+      )}
 
       {/* drag ghost */}
       {drag && (
@@ -657,5 +843,39 @@ function FixedText({ from, to, animate }: { from: string; to: string; animate: b
       {to.slice(0, n)}
       {phase === 'type' && <span className="opacity-50">▍</span>}
     </>
+  );
+}
+
+const SPLATS: [number, number, number][] = [
+  [-52, -38, 6],
+  [47, -44, 4],
+  [55, 30, 7],
+  [-49, 41, 5],
+  [-58, 4, 3],
+  [60, -6, 4],
+  [6, 62, 3],
+  [-14, -66, 4],
+];
+
+function Imprint({ missed, ghost = false }: { missed: number; ghost?: boolean }) {
+  return (
+    <div
+      className={`imprint whitespace-nowrap px-4 py-1 text-[30px] sm:text-[42px] ${ghost ? 'imprint-ghost' : ''}`}
+      style={{ color: missed ? 'var(--red)' : 'var(--accent)' }}
+    >
+      {missed ? `${missed} übersehen` : 'Freigegeben'}
+    </div>
+  );
+}
+
+function RubberStamp({ missed }: { missed: number }) {
+  return (
+    <div className="rstamp">
+      <div className="rstamp-knob" />
+      <div className="rstamp-neck" />
+      <div className="rstamp-base">
+        <div className="rstamp-rubber" style={{ background: missed ? 'var(--red)' : 'var(--accent)' }} />
+      </div>
+    </div>
   );
 }

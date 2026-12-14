@@ -157,7 +157,7 @@ export function HowToScreen({ onGo }: { onGo: () => void }) {
             <span className="text-[var(--pen)]">N = 128 laut Poweranalyse.</span>
           </div>
         </Step>
-        <Step n={3} label="Fertig? Freigeben.">
+        <Step n={3} label="Fertig? Stempel nehmen und aufs Papier drücken – wohin du willst.">
           <div className="imprint inline-block -rotate-6 px-3 text-[24px] text-[var(--accent)]">Freigegeben</div>
         </Step>
         <ul className="m-0 mt-2 list-none space-y-1 p-0 text-[13.5px] text-[#5d523f]">

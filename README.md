@@ -10,7 +10,7 @@ und gibst sie frei.
 
 1. Werkzeug wählen (Stempel unten) – oder zuerst eine Textstelle antippen.
 2. Die Stelle antippen, die damit besser wird. Sie wird umgeschrieben, am Rand steht kurz, warum.
-3. Fertig? **Freigeben.** Übersehene Stellen werden rot gezeigt.
+3. Fertig? Den **Freigabe-Stempel** nehmen (antippen oder ziehen) und irgendwo aufs Papier drücken. Übersehene Stellen werden rot gezeigt.
 
 Nicht jeder Satz ist ein Problem – manche Stellen sind schon vorbildlich. Treffer in Serie geben bis ×4,
 Fehlgriffe kosten Punkte, schnelle Freigaben bringen einen Tempobonus.

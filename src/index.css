@@ -318,14 +318,7 @@ button {
   scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
-}
+
 
 .toolgrid {
   display: grid;
@@ -347,8 +340,11 @@ button {
   0% {
     transform: scale(1);
   }
-  35% {
-    transform: scale(0.985) translateY(2px);
+  30% {
+    transform: scale(0.975) translateY(4px) rotate(-0.3deg);
+  }
+  60% {
+    transform: scale(1.004) translateY(-1px);
   }
   100% {
     transform: scale(1);
@@ -500,5 +496,235 @@ button {
   }
   to {
     transform: none;
+  }
+}
+
+/* ───────── free-placement approval stamp ───────── */
+.stamp-armed {
+  cursor: crosshair;
+}
+@media (hover: hover) {
+  .stamp-hovering,
+  .stamp-hovering .seg {
+    cursor: none;
+  }
+}
+.stamp-armed .seg:hover {
+  background: none;
+  text-decoration: none;
+}
+.imprint-ghost {
+  opacity: 0.2;
+  border-style: dashed;
+  outline-style: dashed;
+}
+
+/* rubber stamp object: base centre = anchor point */
+.rstamp {
+  position: relative;
+  width: 210px;
+  height: 120px;
+  transform: translate(-50%, calc(-100% + 18px));
+}
+.rstamp-base {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #4a3a2c 0%, #2e231a 70%, #231a13 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.12);
+}
+.rstamp-rubber {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: -5px;
+  height: 7px;
+  border-radius: 2px;
+  filter: brightness(0.85);
+}
+.rstamp-neck {
+  position: absolute;
+  left: 50%;
+  bottom: 34px;
+  width: 30px;
+  height: 34px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, #2c2118, #5a4430 45%, #2c2118);
+}
+.rstamp-knob {
+  position: absolute;
+  left: 50%;
+  bottom: 62px;
+  width: 64px;
+  height: 56px;
+  transform: translateX(-50%);
+  border-radius: 50% 50% 42% 42%;
+  background: radial-gradient(circle at 35% 30%, #c98a4f 0%, #8f5a2c 45%, #5b3618 100%);
+  box-shadow: inset 0 -5px 8px rgba(0, 0, 0, 0.3);
+}
+@media (max-width: 639px) {
+  .rstamp {
+    width: 170px;
+    height: 104px;
+  }
+  .rstamp-knob {
+    width: 54px;
+    height: 48px;
+    bottom: 56px;
+  }
+  .rstamp-neck {
+    height: 28px;
+  }
+}
+
+/* hovering above the paper, following the mouse */
+.stamp-hover {
+  transform: translateY(-34px) scale(1.06);
+  filter: drop-shadow(0 34px 14px rgba(0, 0, 0, 0.28));
+  opacity: 0.97;
+}
+/* carried in the hand while dragging */
+.stamp-carried {
+  transform: rotate(-6deg) translateY(-30px) scale(0.95);
+  filter: drop-shadow(0 26px 14px rgba(0, 0, 0, 0.45));
+}
+
+/* the press: drop – squash – hold – lift (impact at 28% ≈ 150 ms) */
+.stamp-press {
+  animation: stampPress 0.54s cubic-bezier(0.55, 0, 0.45, 1) forwards;
+}
+@keyframes stampPress {
+  0% {
+    transform: translateY(-110px) scale(1.22);
+    filter: drop-shadow(0 70px 22px rgba(0, 0, 0, 0.18));
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  28% {
+    transform: translateY(0) scale(1);
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.5));
+  }
+  34% {
+    transform: translateY(3px) scale(1.03, 0.92);
+  }
+  54% {
+    transform: translateY(0) scale(1);
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.5));
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-140px) scale(1.15);
+    filter: drop-shadow(0 80px 24px rgba(0, 0, 0, 0.1));
+    opacity: 0;
+  }
+}
+
+.imprint-hit {
+  animation: imprintHit 0.45s ease-out both;
+  animation-delay: 150ms;
+}
+@keyframes imprintHit {
+  0% {
+    opacity: 0;
+    transform: scale(1.07);
+    filter: blur(1.5px);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+.splat {
+  position: absolute;
+  border-radius: 50%;
+  mix-blend-mode: multiply;
+  opacity: 0;
+  animation: splat 0.3s ease-out forwards;
+  animation-delay: var(--sd, 150ms);
+}
+@keyframes splat {
+  from {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.75;
+  }
+}
+
+.stamp-ripple {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 240px;
+  height: 90px;
+  border: 3px solid currentColor;
+  border-radius: 50%;
+  opacity: 0;
+  animation: ripple 0.5s ease-out forwards;
+  animation-delay: 150ms;
+}
+@keyframes ripple {
+  from {
+    transform: translate(-50%, -50%) scale(0.6);
+    opacity: 0.45;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1.5);
+    opacity: 0;
+  }
+}
+
+.hit-shake {
+  animation: hitShake 0.28s ease-out;
+}
+@keyframes hitShake {
+  0%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: translate(0, 5px);
+  }
+  35% {
+    transform: translate(-3px, -2px);
+  }
+  55% {
+    transform: translate(2px, 1px);
+  }
+  75% {
+    transform: translate(-1px, 0);
+  }
+}
+
+.bigstamp.lifted {
+  transform: translateY(-8px);
+  background: #f6dd6c;
+  color: #2a240c;
+  animation: none;
+  box-shadow:
+    inset 0 -4px 0 rgba(0, 0, 0, 0.2),
+    0 14px 20px rgba(0, 0, 0, 0.5);
+}
+
+/* reduced motion: keep the game feel, drop the screen shakes */
+@media (prefers-reduced-motion: reduce) {
+  .hit-shake,
+  .thump,
+  .seg.shake,
+  .wiggle,
+  .bigstamp.ready {
+    animation: none !important;
   }
 }
