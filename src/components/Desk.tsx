@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ArrowRight, House, Lightbulb, Stamp, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, CircleHelp, House, Lightbulb, Stamp, Volume2, VolumeX, X } from 'lucide-react';
 import { issueCount, type Day, type Doc, type Seg } from '../data/days';
-import { TOOLS, type ToolId } from '../data/tools';
+import { TOOLS, confusionNote, type ToolId } from '../data/tools';
 import { sound } from '../utils/sound';
-import { ToolChip } from './ToolChip';
+import { ToolChip, ToolGuide } from './ToolChip';
 
 export interface MissedItem {
   kind: string;
@@ -90,6 +90,7 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
   const [stampHover, setStampHover] = useState<{ x: number; y: number } | null>(null);
   const [stampDrag, setStampDrag] = useState<{ x: number; y: number } | null>(null);
   const [hit, setHit] = useState(false);
+  const [help, setHelp] = useState(false);
 
   const stats = useRef({ found: 0, mistakes: 0, hints: 0, missed: [] as MissedItem[], start: Date.now() });
   const docStart = useRef(Date.now());
@@ -175,7 +176,7 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
       setScore((s) => Math.max(0, s - 25));
       stats.current.mistakes += 1;
       const text = seg.fix
-        ? 'Richtige Stelle – aber ein anderes Werkzeug.'
+        ? confusionNote(tool, seg.fix.tools[0])
         : seg.ok ?? GENERIC_OK[Math.floor(Math.random() * GENERIC_OK.length)];
       setErr({ pi, text, id: Date.now() });
       setShakeKey(key);
@@ -449,6 +450,7 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
       setStampArmed(false);
       setStampHover(null);
     } else if (e.key.toLowerCase() === 'h') takeHint();
+    else if (e.key === '?') setHelp((h) => !h);
   };
   useEffect(() => {
     const h = (e: KeyboardEvent) => keyRef.current(e);
@@ -506,6 +508,9 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
             </div>
           )}
           <div className="f-cond tnum min-w-[64px] text-right text-[20px] text-white">{score}</div>
+          <button className="iconbtn" onClick={() => setHelp(true)} aria-label="Welches Werkzeug wann?" title="Welches Werkzeug wann? (?)">
+            <CircleHelp size={19} />
+          </button>
           <button className="iconbtn" onClick={takeHint} aria-label="Tipp (−50)" title="Tipp (−50 Punkte, Taste H)">
             <Lightbulb size={19} />
           </button>
@@ -727,14 +732,14 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
           ) : stampArmed && stage === 'work' ? (
             <span className="text-[#f6dd6c]">Stempel bereit – tippe aufs Papier, wo er hin soll.</span>
           ) : armedTool ? (
-            <span className="truncate">
+            <span className="line-clamp-2 leading-snug">
               <b
                 className="f-cond mr-1.5 text-[12.5px]"
                 style={{ color: armedTool.color === '#3a3a3a' ? '#cfc7b6' : armedTool.color }}
               >
-                {armedTool.label}
+                {armedTool.label} – wann?
               </b>
-              {armedTool.desc}
+              {armedTool.when}
             </span>
           ) : picked ? (
             <span>Welches Werkzeug verbessert diese Stelle?</span>
@@ -793,6 +798,24 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
           </div>
         ))}
       </div>
+
+      {/* cheat sheet: which tool when */}
+      {help && (
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 sm:items-center" onClick={() => setHelp(false)}>
+          <div
+            className="note-in desk scroll-soft max-h-[85dvh] w-full max-w-[560px] overflow-y-auto rounded-t-xl px-4 pb-6 pt-4 shadow-2xl sm:rounded-xl sm:px-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <div className="f-cond text-[15px] text-white">Welches Werkzeug wann?</div>
+              <button className="iconbtn" onClick={() => setHelp(false)} aria-label="Schließen">
+                <X size={20} />
+              </button>
+            </div>
+            <ToolGuide rule={day.rule} tools={day.tools} />
+          </div>
+        </div>
+      )}
 
       {/* big stamp while dragged */}
       {stampDrag && (

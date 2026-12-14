@@ -3,7 +3,7 @@ import { ArrowRight, RotateCcw, Star } from 'lucide-react';
 import { DAYS, type Day } from '../data/days';
 import { TOOLS, type ToolId } from '../data/tools';
 import { sound } from '../utils/sound';
-import { ToolChip } from './ToolChip';
+import { ToolChip, ToolGuide } from './ToolChip';
 import type { DayResult } from './Desk';
 
 export const MUECOS_URL = 'https://lukasroeseler.github.io/MueCOS-Infomodule/';
@@ -162,6 +162,7 @@ export function HowToScreen({ onGo }: { onGo: () => void }) {
         </Step>
         <ul className="m-0 mt-2 list-none space-y-1 p-0 text-[13.5px] text-[#5d523f]">
           <li>Nicht alles ist falsch – manches passt schon so.</li>
+          <li>Unsicher, welches Werkzeug? Das <b>?</b> oben zeigt, wann welches passt.</li>
           <li>Treffer in Serie: bis ×4. Daneben: −25. Übersehen: −50.</li>
           <li className="hidden sm:list-item">PC: Werkzeuge auch ziehen oder Tasten 1–8 · Enter = freigeben.</li>
         </ul>
@@ -187,17 +188,8 @@ export function DayIntro({ day, onGo }: { day: Day; onGo: () => void }) {
         </div>
       </div>
 
-      <div className="mt-7 space-y-2.5">
-        {day.tools.map((id: ToolId, i) => (
-          <div
-            key={id}
-            className="note-in flex items-center gap-3.5"
-            style={{ '--d': `${0.15 + i * 0.07}s` } as CSSProperties}
-          >
-            <ToolChip id={id} small />
-            <div className="text-[14.5px] leading-snug text-[#d9d2c3] sm:text-[15.5px]">{TOOLS[id].desc}</div>
-          </div>
-        ))}
+      <div className="mt-6">
+        <ToolGuide rule={day.rule} tools={day.tools} />
       </div>
 
       <button className="btn btn-primary mt-8 text-[17px]" onClick={onGo}>

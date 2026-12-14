@@ -14,7 +14,8 @@ und gibst sie frei.
 
 Nicht jeder Satz ist ein Problem – manche Stellen sind schon vorbildlich. Treffer in Serie geben bis ×4,
 Fehlgriffe kosten Punkte, schnelle Freigaben bringen einen Tempobonus.
-PC: Werkzeuge lassen sich auch ziehen; Tasten 1–8, Enter = freigeben, H = Tipp.
+Unsicher, welches Werkzeug? Das **?** oben zeigt pro Tag eine Merkregel und wann welches Werkzeug passt.
+PC: Werkzeuge lassen sich auch ziehen; Tasten 1–8, Enter = freigeben, H = Tipp, ? = Werkzeughilfe.
 
 ## Inhalte
 

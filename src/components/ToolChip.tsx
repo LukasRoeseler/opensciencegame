@@ -29,3 +29,28 @@ export function ToolChip({ id, on = false, small = false, className = '', style,
     </div>
   );
 }
+
+/** Rule of thumb + "when do I use which tool" list for one day. */
+export function ToolGuide({ rule, tools }: { rule: string; tools: ToolId[] }) {
+  return (
+    <div>
+      <div className="mb-3 rounded-md bg-[#f6dd6c] px-3 py-2 text-[14px] font-semibold leading-snug text-[#2a240c]">
+        <span className="f-cond mr-1.5 text-[12px]">Merke</span>
+        {rule}
+      </div>
+      {tools.map((id, i) => (
+        <div
+          key={id}
+          className="note-in flex items-center gap-3 border-b border-white/10 py-2 last:border-0"
+          style={{ '--d': `${0.1 + i * 0.06}s` } as CSSProperties}
+        >
+          <ToolChip id={id} small className="shrink-0" />
+          <div className="min-w-0">
+            <div className="text-[14px] leading-snug text-[#efe8d8] sm:text-[15px]">{TOOLS[id].when}</div>
+            <div className="f-doc mt-0.5 text-[12.5px] leading-snug text-[#9fb0aa] sm:text-[13px]">{TOOLS[id].ex}</div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

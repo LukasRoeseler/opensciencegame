@@ -31,6 +31,8 @@ export interface Day {
   title: string;
   phase: string;
   tools: ToolId[];
+  /** one rule of thumb that separates easily confused tools */
+  rule: string;
   docs: Doc[];
 }
 
@@ -48,6 +50,7 @@ export const DAYS: Day[] = [
     id: 1,
     title: 'Planen',
     phase: 'Planung & Design',
+    rule: 'Steht da ein Plan (vor den Daten)? → Präreg, Analyseplan, Stichprobe. Stehen da schon Ergebnisse? → Ungeplantes nur noch als Explorativ kennzeichnen.',
     tools: ['praereg', 'plan', 'power', 'explor'],
     docs: [
       {
@@ -140,8 +143,9 @@ export const DAYS: Day[] = [
         from: 'Dr. Mia S. · Bildungsforschung',
         note: 'Wir haben noch was Spannendes gefunden!',
         body: [
+          p('Präregistriert', s('Nur H1: Feedbackbögen verbessern die Leistung.', 'Das ist der registrierte Plan – an ihm misst du den Rest.')),
           p(
-            null,
+            'Ergebnisse',
             s(
               'Wie präregistriert verbesserten sich Schüler:innen mit Feedbackbögen stärker als ohne (d = 0.41).',
               'Das war geplant – also konfirmatorisch. Kein Label nötig.'
@@ -154,7 +158,7 @@ export const DAYS: Day[] = [
           p(
             null,
             f(
-              'Außerdem bestätigte sich unsere Hypothese, dass der Effekt bei Mädchen größer ist.',
+              'Beim Auswerten fiel uns auf, dass der Effekt bei Mädchen größer ist – das bestätigt unsere Hypothese.',
               'explor',
               'Explorativ (nicht präregistriert): Bei Mädchen war der Effekt größer – das muss eine neue Studie prüfen.',
               'Nachträglich gefunden ≠ vorher vermutet. Ehrlich kennzeichnen!'
@@ -163,7 +167,7 @@ export const DAYS: Day[] = [
           p(
             null,
             f(
-              'Auch der erwartete Unterschied zwischen Vormittags- und Nachmittagsklassen war signifikant (p = .049).',
+              'Weitere Vergleiche ergaben: Vormittagsklassen schnitten besser ab (p = .049) – wie erwartet.',
               'explor',
               'Explorativ: Vormittags- und Nachmittagsklassen unterschieden sich (p = .049) – ein Hinweis, kein Beleg.',
               'Context of Discovery: gut für neue Ideen, kein Beweis.'
@@ -220,6 +224,7 @@ export const DAYS: Day[] = [
     id: 2,
     title: 'Teilen',
     phase: 'Materialien & Daten',
+    rule: 'Menschen erkennbar? → Anonym. Wo liegt es? → Repositorium. Was darf man damit? → Lizenz. Was bedeuten Variablen? → Codebook. Läuft der Code überall? → Repro.',
     tools: ['anonym', 'repo', 'codebook', 'lizenz', 'repro'],
     docs: [
       {
@@ -386,6 +391,7 @@ export const DAYS: Day[] = [
     id: 3,
     title: 'Publizieren',
     phase: 'Veröffentlichen',
+    rule: 'Vor dem Review teilen → Preprint. Das fertige Paper frei lesbar → Open Access. Unseriöses Journal → Prüfen. Wer hat was gemacht → CRediT.',
     tools: ['preprint', 'oa', 'pruefen', 'credit'],
     docs: [
       {
@@ -422,7 +428,7 @@ export const DAYS: Day[] = [
             'Antwort',
             f(
               'Klingt toll, wir schicken das Manuskript heute!',
-              'oa',
+              ['oa', 'pruefen'],
               'Danke, nein. Wir reichen bei einem Diamond-OA-Journal unseres Fachs ein.',
               'Diamond OA: frei lesbar, keine Gebühren. Für niemanden.'
             )
@@ -550,6 +556,7 @@ export const DAYS: Day[] = [
     id: 4,
     title: 'Erzählen',
     phase: 'Kommunizieren',
+    rule: 'Zu kompliziert → Klartext. Zu übertrieben → Einordnen. Lehrmaterial → OER. Tabellenwüste → Dashboard.',
     tools: ['klartext', 'einordnen', 'oer', 'dashboard'],
     docs: [
       {
@@ -709,6 +716,7 @@ export const DAYS: Day[] = [
     id: 5,
     title: 'Großer Andrang',
     phase: 'Alles zusammen',
+    rule: 'Frag dich zuerst: Plan, Daten, Veröffentlichung oder Kommunikation? Dann das Werkzeug aus dieser Phase.',
     tools: ['praereg', 'plan', 'anonym', 'repo', 'lizenz', 'preprint', 'oa', 'klartext'],
     docs: [
       {
