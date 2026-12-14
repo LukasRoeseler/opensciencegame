@@ -472,7 +472,7 @@ export const DAYS: Day[] = [
             'Antwort',
             f(
               'Klingt toll, wir schicken das Manuskript heute!',
-              ['oa', 'pruefen', 'journal'],
+              ['pruefen', 'oa', 'journal'],
               'Danke, nein. Wir reichen bei einem Diamond-OA-Journal unseres Fachs ein.',
               'Diamond OA: frei lesbar, keine Gebühren. Für niemanden.'
             )

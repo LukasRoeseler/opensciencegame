@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ArrowRight, CircleHelp, House, Lightbulb, Stamp, Volume2, VolumeX, X } from 'lucide-react';
 import { issueCount, type Day, type Doc, type Seg } from '../data/days';
-import { TOOLS, confusionNote, type ToolId } from '../data/tools';
+import { TOOLS, confusionNote, twinsOf, type ToolId } from '../data/tools';
 import { sound } from '../utils/sound';
-import { ToolChip, ToolGuide } from './ToolChip';
+import { ToolGuide } from './ToolChip';
 
 export interface MissedItem {
   kind: string;
@@ -15,7 +15,6 @@ export interface MissedItem {
 
 export interface DayResult {
   dayId: number;
-  score: number;
   found: number;
   total: number;
   mistakes: number;
@@ -44,13 +43,6 @@ interface StampHit {
 }
 /** ms from pressing until the rubber hits the paper (matches .stamp-press keyframes) */
 const IMPACT = 150;
-interface Pop {
-  id: number;
-  x: number;
-  y: number;
-  text: string;
-  bad?: boolean;
-}
 
 const GENERIC_OK = ['Hier ist alles in Ordnung.', 'Das passt schon so.', 'Kein Handlungsbedarf.'];
 const vibrate = (p: number | number[]) => {
@@ -61,29 +53,62 @@ const segAt = (doc: Doc, key: string): Seg | undefined => {
   const [pi, si] = key.split('.').map(Number);
   return doc.body[pi]?.segs[si];
 };
-const tiltFor = (id: string) => ((id.charCodeAt(0) * 7 + id.charCodeAt(1) * 13) % 21) / 10 - 1; // -1 … +1 deg
+
+/** small seeded RNG so a passage always offers the same options */
+const seeded = (str: string) => {
+  let a = 0;
+  for (let i = 0; i < str.length; i++) a = (Math.imul(a, 31) + str.charCodeAt(i)) | 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+const shuffle = <T,>(xs: T[], rnd: () => number) => {
+  const a = [...xs];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+/** 3 answer options: the right problem plus two clearly different ones from today's tools */
+const optionsFor = (day: Day, doc: Doc, key: string): ToolId[] => {
+  const seg = segAt(doc, key);
+  const correct = seg?.fix?.tools[0];
+  const banned = new Set<ToolId>([...(seg?.fix?.tools ?? []), ...(correct ? twinsOf(correct) : [])]);
+  const rnd = seeded(doc.id + key);
+  const others = shuffle(
+    day.tools.filter((t) => !banned.has(t)),
+    rnd
+  );
+  return shuffle(correct ? [correct, ...others.slice(0, 2)] : others.slice(0, 3), rnd);
+};
+
+interface Note {
+  pi: number;
+  text: string;
+  id: number;
+  good?: boolean;
+}
 
 export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTutorialDone }: Props) {
   const [docIdx, setDocIdx] = useState(0);
   const doc = day.docs[docIdx];
 
-  const [fixed, setFixed] = useState<Record<string, true>>({});
+  const [fixed, setFixed] = useState<Record<string, ToolId>>({});
   const [missedKeys, setMissedKeys] = useState<string[]>([]);
-  const [fixNotes, setFixNotes] = useState<Record<number, { key: string; text: string }[]>>({});
-  const [err, setErr] = useState<{ pi: number; text: string; id: number } | null>(null);
-  const [armed, setArmed] = useState<ToolId | null>(null);
+  const [err, setErr] = useState<Note | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
+  const [wrong, setWrong] = useState<ToolId[]>([]);
   const [hintKey, setHintKey] = useState<string | null>(null);
   const [shakeKey, setShakeKey] = useState<string | null>(null);
   const [lastFixed, setLastFixed] = useState<string | null>(null);
   const [stage, setStage] = useState<Stage>('work');
   const [thump, setThump] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const [score, setScore] = useState(0);
-  const [combo, setCombo] = useState(0);
-  const [pops, setPops] = useState<Pop[]>([]);
-  const [drag, setDrag] = useState<{ tool: ToolId; x: number; y: number } | null>(null);
-  const [dropKey, setDropKey] = useState<string | null>(null);
+  const [streak, setStreak] = useState(0);
   const [tut, setTut] = useState(tutorial ? 0 : -1);
   const [stampArmed, setStampArmed] = useState(false);
   const [stampAt, setStampAt] = useState<StampHit | null>(null);
@@ -93,11 +118,8 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
   const [help, setHelp] = useState(false);
 
   const stats = useRef({ found: 0, mistakes: 0, hints: 0, missed: [] as MissedItem[], start: Date.now() });
-  const docStart = useRef(Date.now());
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const segEls = useRef<Record<string, HTMLSpanElement | null>>({});
-  const dragRef = useRef<{ tool: ToolId; sx: number; sy: number; moved: boolean } | null>(null);
-  const popId = useRef(0);
   const articleRef = useRef<HTMLElement | null>(null);
   const stampDragRef = useRef<{ sx: number; sy: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
@@ -109,15 +131,15 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
   }, [doc]);
   const openCount = issues.filter((k) => !fixed[k]).length;
   const allFixed = openCount === 0;
+  const options = useMemo(() => (picked ? optionsFor(day, doc, picked) : []), [day, doc, picked]);
 
   // reset per document
   useEffect(() => {
     setFixed({});
     setMissedKeys([]);
-    setFixNotes({});
     setErr(null);
-    setArmed(null);
     setPicked(null);
+    setWrong([]);
     setHintKey(null);
     setLastFixed(null);
     setStage('work');
@@ -127,7 +149,6 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
     setStampAt(null);
     setStampHover(null);
     setHit(false);
-    docStart.current = Date.now();
     scrollRef.current?.scrollTo({ top: 0 });
     sound.playPaper();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -137,60 +158,69 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
     if (tut === 2 && allFixed) setTut(3);
   }, [tut, allFixed]);
 
-  const pop = (key: string | null, text: string, bad = false, fallback?: { x: number; y: number }) => {
-    const el = key ? segEls.current[key] : null;
-    const r = el?.getBoundingClientRect();
-    const x = r ? Math.min(Math.max(r.left + r.width / 2, 50), window.innerWidth - 50) : fallback?.x ?? window.innerWidth / 2;
-    const y = r ? r.top : fallback?.y ?? window.innerHeight / 2;
-    const id = ++popId.current;
-    setPops((p) => [...p, { id, x, y, text, bad }]);
-    setTimeout(() => setPops((p) => p.filter((q) => q.id !== id)), 1100);
+  // keep the chosen passage visible above the answer panel
+  useEffect(() => {
+    if (!picked) return;
+    const t = setTimeout(() => segEls.current[picked]?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+    return () => clearTimeout(t);
+  }, [picked]);
+
+  const close = () => {
+    setPicked(null);
+    setWrong([]);
   };
 
-  const apply = (tool: ToolId, key: string) => {
-    if (stage !== 'work' || fixed[key]) return;
+  const choose = (tool: ToolId) => {
+    const key = picked;
+    if (!key || stage !== 'work' || fixed[key]) return;
     const seg = segAt(doc, key);
     if (!seg) return;
     const pi = Number(key.split('.')[0]);
-    setPicked(null);
 
     if (seg.fix && seg.fix.tools.includes(tool)) {
-      const nc = combo + 1;
-      const mult = Math.min(nc, 4);
-      const gain = 100 * mult;
-      setCombo(nc);
-      setScore((s) => s + gain);
+      const n = streak + 1;
+      setStreak(n);
       stats.current.found += 1;
-      setFixed((m) => ({ ...m, [key]: true }));
+      setFixed((m) => ({ ...m, [key]: tool }));
       setLastFixed(key);
-      setFixNotes((n) => ({ ...n, [pi]: [...(n[pi] ?? []), { key, text: seg.fix!.note }] }));
       if (err?.pi === pi) setErr(null);
       if (hintKey === key) setHintKey(null);
-      pop(key, mult > 1 ? `+${gain}  ×${mult}` : `+${gain}`);
+      close();
       sound.playMarker();
-      setTimeout(() => sound.playSuccessStep(nc), 110);
+      setTimeout(() => sound.playSuccessStep(n), 110);
       vibrate(12);
       if (tut >= 0 && tut < 2) setTut(2);
     } else {
-      setCombo(0);
-      setScore((s) => Math.max(0, s - 25));
+      setStreak(0);
       stats.current.mistakes += 1;
       const text = seg.fix
         ? confusionNote(tool, seg.fix.tools[0])
         : seg.ok ?? GENERIC_OK[Math.floor(Math.random() * GENERIC_OK.length)];
       setErr({ pi, text, id: Date.now() });
+      setWrong((w) => [...w, tool]);
       setShakeKey(key);
       setTimeout(() => setShakeKey((k) => (k === key ? null : k)), 400);
-      pop(key, '−25', true);
       sound.playNudge();
       vibrate([18, 40, 18]);
+      if (!seg.fix) close();
     }
   };
 
-  // error note fades after a while
+  /** "nothing wrong here" – free; confirms passages that really are fine */
+  const looksFine = () => {
+    const key = picked;
+    if (!key) return;
+    const seg = segAt(doc, key);
+    sound.playClick();
+    if (seg && !seg.fix)
+      setErr({ pi: Number(key.split('.')[0]), text: seg.ok ?? 'Stimmt – hier passt alles.', id: Date.now(), good: true });
+    close();
+  };
+
+  // margin note fades after a while
   useEffect(() => {
     if (!err) return;
-    const t = setTimeout(() => setErr((e) => (e?.id === err.id ? null : e)), 3400);
+    const t = setTimeout(() => setErr((e) => (e?.id === err.id ? null : e)), 3600);
     return () => clearTimeout(t);
   }, [err]);
 
@@ -198,7 +228,6 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
     const s = stats.current;
     onDone({
       dayId: day.id,
-      score,
       found: s.found,
       total: day.docs.reduce((n, d) => n + issueCount(d), 0),
       mistakes: s.mistakes,
@@ -234,7 +263,7 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
     if (!a) return { x: 200, y: 200 };
     const r = a.getBoundingClientRect();
     const top = Math.max(r.top, 60);
-    const bottom = Math.min(r.bottom, window.innerHeight - 190);
+    const bottom = Math.min(r.bottom, window.innerHeight - 120);
     return { x: r.width / 2, y: Math.max(40, (top + bottom) / 2 - r.top) };
   };
 
@@ -244,20 +273,16 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
     const open = issues.filter((k) => !fixed[k]);
     const perfect = open.length === 0;
     setStage('stamped');
-    setArmed(null);
-    setPicked(null);
+    close();
     setHintKey(null);
     setStampArmed(false);
     setStampHover(null);
-    setStampAt({ ...spot, rot: -15 + Math.random() * 17, missed: open.length, id: Date.now() });
+    setStampAt({ ...spot, rot: -12 + Math.random() * 10, missed: open.length, id: Date.now() });
     sound.playStampDown();
     if (tut >= 0) {
       setTut(-1);
       onTutorialDone();
     }
-
-    const r = articleRef.current?.getBoundingClientRect();
-    const at = r ? { x: r.left + spot.x, y: r.top + spot.y - 40 } : undefined;
 
     setTimeout(() => {
       sound.playStampHit(perfect);
@@ -268,19 +293,9 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
       if (!perfect) setMissedKeys(open);
     }, IMPACT);
 
-    if (perfect) {
-      const secs = (Date.now() - docStart.current) / 1000;
-      const bonus = Math.min(200, Math.max(0, Math.round(((100 - secs) * 2) / 10) * 10));
-      if (bonus > 0) {
-        setScore((s) => s + bonus);
-        setTimeout(() => pop(null, `Tempo +${bonus}`, false, at), IMPACT + 260);
-      }
-      setTimeout(nextDoc, 1550);
-    } else {
-      const penalty = 50 * open.length;
-      setScore((s) => Math.max(0, s - penalty));
-      setCombo(0);
-      setTimeout(() => pop(null, `−${penalty}`, true, at), IMPACT + 260);
+    if (perfect) setTimeout(nextDoc, 1550);
+    else {
+      setStreak(0);
       open.forEach((k) => {
         const sg = segAt(doc, k)!;
         stats.current.missed.push({ kind: doc.kind, original: sg.t, to: sg.fix!.to, note: sg.fix!.note, tool: sg.fix!.tools[0] });
@@ -306,8 +321,7 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
     }
     sound.playStampLift();
     setStampArmed(true);
-    setArmed(null);
-    setPicked(null);
+    close();
   };
 
   const bigStampHandlers = {
@@ -326,8 +340,7 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
       if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 8) {
         d.moved = true;
         sound.playStampLift();
-        setArmed(null);
-        setPicked(null);
+        close();
       }
       if (d.moved) {
         setStampDrag({ x: e.clientX, y: e.clientY });
@@ -357,96 +370,35 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
     const k = issues.find((i) => !fixed[i]);
     if (!k) return;
     sound.playClick();
-    if (hintKey !== k) {
-      stats.current.hints += 1;
-      setScore((s) => Math.max(0, s - 50));
-      pop(k, '−50 Tipp', true);
-    }
+    if (hintKey !== k) stats.current.hints += 1;
     setHintKey(k);
     segEls.current[k]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
-  const onToolTap = (tool: ToolId) => {
-    if (stage === 'review') return;
-    sound.playClick();
-    setStampArmed(false);
-    setStampHover(null);
-    if (picked) {
-      apply(tool, picked);
-      return;
-    }
-    setArmed((a) => (a === tool ? null : tool));
-    if (tut === 0) setTut(1);
-  };
-
   const onSegTap = (key: string) => {
     if (stage !== 'work' || fixed[key] || stampArmed) return;
-    if (armed) {
-      apply(armed, key);
-    } else {
-      sound.playPaper();
-      setPicked((p) => (p === key ? null : key));
-      if (tut === 0) setTut(1);
+    if (picked === key) {
+      close();
+      return;
     }
+    sound.playPaper();
+    setPicked(key);
+    setWrong([]);
+    if (tut === 0) setTut(1);
   };
-
-  // ── drag & drop of tools ─────────────────────────────
-  const segUnder = (x: number, y: number) =>
-    (document.elementFromPoint(x, y) as HTMLElement | null)?.closest('[data-seg]')?.getAttribute('data-seg') ?? null;
-
-  const toolHandlers = (tool: ToolId) => ({
-    onPointerDown: (e: React.PointerEvent) => {
-      if (stage === 'review') return;
-      dragRef.current = { tool, sx: e.clientX, sy: e.clientY, moved: false };
-      try {
-        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-      } catch {
-        /* synthetic events */
-      }
-    },
-    onPointerMove: (e: React.PointerEvent) => {
-      const d = dragRef.current;
-      if (!d) return;
-      if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 8) d.moved = true;
-      if (d.moved) {
-        setDrag({ tool: d.tool, x: e.clientX, y: e.clientY });
-        setDropKey(segUnder(e.clientX, e.clientY));
-      }
-    },
-    onPointerUp: (e: React.PointerEvent) => {
-      const d = dragRef.current;
-      dragRef.current = null;
-      if (!d) return;
-      if (d.moved) {
-        const k = segUnder(e.clientX, e.clientY);
-        setDrag(null);
-        setDropKey(null);
-        if (k) {
-          setPicked(null);
-          apply(d.tool, k);
-        }
-      } else onToolTap(d.tool);
-    },
-    onPointerCancel: () => {
-      dragRef.current = null;
-      setDrag(null);
-      setDropKey(null);
-    },
-  });
 
   // ── keyboard ─────────────────────────────
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   keyRef.current = (e: KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const n = Number(e.key);
-    if (n >= 1 && n <= day.tools.length) onToolTap(day.tools[n - 1]);
+    if (picked && n >= 1 && n <= options.length) choose(options[n - 1]);
+    else if (picked && e.key === '0') looksFine();
     else if (e.key === 'Enter') {
       if (stage === 'review') onBigStamp();
       else pressStamp();
-    }
-    else if (e.key === 'Escape') {
-      setArmed(null);
-      setPicked(null);
+    } else if (e.key === 'Escape') {
+      close();
       setStampArmed(false);
       setStampHover(null);
     } else if (e.key.toLowerCase() === 'h') takeHint();
@@ -458,24 +410,27 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
     return () => window.removeEventListener('keydown', h);
   }, []);
 
-  const tilt = tiltFor(doc.id);
-  const armedTool = armed ? TOOLS[armed] : null;
-  const colsM = day.tools.length <= 4 ? day.tools.length : Math.ceil(day.tools.length / 2);
-
   const coachText =
-    tut === 0
-      ? 'Wähle ein Werkzeug – oder tippe zuerst auf eine Textstelle.'
-      : tut === 1
-        ? armed
-          ? 'Jetzt die Stelle im Text antippen, die damit besser wird.'
-          : 'Welches Werkzeug passt? Tippe es an.'
-        : tut === 2
-          ? 'Genau so! Finde die zweite Stelle.'
-          : tut === 3
-            ? stampArmed
-              ? 'Jetzt aufs Papier tippen – wohin du willst!'
-              : 'Alles erledigt? Nimm den Stempel und drück ihn aufs Papier!'
-            : null;
+    tut === 0 || tut === 1
+      ? 'Tippe auf eine Stelle, die nicht stimmt.'
+      : tut === 2
+        ? 'Genau so! Finde die zweite Stelle.'
+        : tut === 3
+          ? stampArmed
+            ? 'Jetzt aufs Papier tippen – wohin du willst!'
+            : 'Alles erledigt? Nimm den Stempel und drück ihn aufs Papier!'
+          : null;
+
+  const ToolTag = ({ id }: { id: ToolId }) => (
+    <span
+      className="f-cond mr-1.5 inline-block translate-y-[-2px] rounded-[3px] px-1.5 py-px align-middle text-[11px] leading-[1.35] text-white sm:text-[12px]"
+      style={{ background: TOOLS[id].color }}
+    >
+      {TOOLS[id].label}
+    </span>
+  );
+
+  const panelOpen = stage === 'work' && !!picked;
 
   return (
     <div className="desk flex h-[100dvh] flex-col overflow-hidden select-none">
@@ -502,16 +457,10 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
         </div>
 
         <div className="ml-auto flex items-center gap-1">
-          {combo >= 2 && (
-            <div key={combo} className="combo-in f-cond rounded bg-[#e8590c] px-1.5 py-0.5 text-[13px] text-white">
-              ×{Math.min(combo, 4)}
-            </div>
-          )}
-          <div className="f-cond tnum min-w-[64px] text-right text-[20px] text-white">{score}</div>
-          <button className="iconbtn" onClick={() => setHelp(true)} aria-label="Welches Werkzeug wann?" title="Welches Werkzeug wann? (?)">
+          <button className="iconbtn" onClick={() => setHelp(true)} aria-label="Spickzettel" title="Spickzettel (?)">
             <CircleHelp size={19} />
           </button>
-          <button className="iconbtn" onClick={takeHint} aria-label="Tipp (−50)" title="Tipp (−50 Punkte, Taste H)">
+          <button className="iconbtn" onClick={takeHint} aria-label="Tipp" title="Tipp: zeigt eine offene Stelle (H)">
             <Lightbulb size={19} />
           </button>
           <button className="iconbtn" onClick={onToggleMute} aria-label={muted ? 'Ton an' : 'Ton aus'}>
@@ -523,24 +472,17 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
       {/* ─── paper ─── */}
       <main ref={scrollRef} className={`scroll-soft relative flex-1 overflow-y-auto overflow-x-hidden ${hit ? 'hit-shake' : ''}`}>
         <div className="mx-auto w-full max-w-[720px] px-3 pb-10 pt-3 sm:px-6 sm:pt-6">
-          <div
-            key={doc.id}
-            className={leaving ? 'paper-out' : 'paper-in'}
-            style={{ '--tilt': `${tilt}deg` } as CSSProperties}
-          >
+          <div key={doc.id} className={leaving ? 'paper-out' : 'paper-in'}>
             {/* request note */}
             <div className="relative z-10 -mb-3 ml-auto mr-2 w-fit max-w-[78%] sm:max-w-[300px]">
-              <div className="postit f-hand rotate-[2.5deg] px-3 pb-1.5 pt-1 text-[19px] leading-[1.15] sm:text-[21px]">
-                {doc.note}
-              </div>
+              <div className="postit f-hand px-3 pb-1.5 pt-1 text-[19px] leading-[1.15] sm:text-[21px]">{doc.note}</div>
             </div>
 
             <article
               ref={articleRef}
               className={`paper rounded-[3px] px-4 pb-7 pt-6 sm:px-10 sm:pb-10 sm:pt-8 ${thump ? 'thump' : ''} ${
-                armed ? 'armed' : ''
-              } ${stampArmed ? 'stamp-armed' : ''} ${stampArmed && stampHover ? 'stamp-hovering' : ''}`}
-              style={{ '--tool': armedTool?.color } as CSSProperties}
+                stampArmed ? 'stamp-armed' : ''
+              } ${stampArmed && stampHover ? 'stamp-hovering' : ''}`}
               onClick={(e) => {
                 if (!stampArmed || stage !== 'work') return;
                 const p = toPaper(e.clientX, e.clientY);
@@ -603,13 +545,7 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
                             </span>
                           );
                         }
-                        const cls = [
-                          'seg',
-                          picked === k && 'picked',
-                          hintKey === k && 'hint',
-                          shakeKey === k && 'shake',
-                          dropKey === k && 'drop',
-                        ]
+                        const cls = ['seg', picked === k && 'picked', hintKey === k && 'hint', shakeKey === k && 'shake']
                           .filter(Boolean)
                           .join(' ');
                         return (
@@ -621,7 +557,6 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
                               }}
                               data-seg={stage === 'work' ? k : undefined}
                               className={stage === 'work' ? cls : ''}
-                              style={drag ? ({ '--tool': TOOLS[drag.tool].color } as CSSProperties) : undefined}
                               onClick={() => onSegTap(k)}
                               role={stage === 'work' ? 'button' : undefined}
                             >
@@ -633,31 +568,36 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
                     </p>
 
                     {/* handwritten margin notes */}
-                    {(fixNotes[pi] ?? []).map((n) => (
-                      <div
-                        key={n.key}
-                        className="note-in f-hand mt-0.5 text-[19px] leading-[1.15] text-[var(--pen)] sm:text-[21px]"
-                        style={{ '--d': '0.35s' } as CSSProperties}
-                      >
-                        ↳ {n.text}
-                      </div>
-                    ))}
-                    {missedKeys
-                      .filter((k) => Number(k.split('.')[0]) === pi)
-                      .map((k) => (
-                        <div
-                          key={k}
-                          className="note-in f-hand mt-0.5 text-[19px] leading-[1.15] text-[var(--red)] sm:text-[21px]"
-                        >
-                          ↳ übersehen: {segAt(doc, k)?.fix?.note}
-                        </div>
-                      ))}
+                    {para.segs.map((sg, si) => {
+                      const k = keyOf(pi, si);
+                      if (fixed[k] && sg.fix)
+                        return (
+                          <div
+                            key={k}
+                            className="note-in f-hand mt-1 text-[19px] leading-[1.15] text-[var(--pen)] sm:text-[21px]"
+                            style={{ '--d': '0.35s' } as CSSProperties}
+                          >
+                            ↳ <ToolTag id={fixed[k]} />
+                            {sg.fix.note}
+                          </div>
+                        );
+                      if (missedKeys.includes(k) && sg.fix)
+                        return (
+                          <div key={k} className="note-in f-hand mt-1 text-[19px] leading-[1.15] text-[var(--red)] sm:text-[21px]">
+                            ↳ <ToolTag id={sg.fix.tools[0]} />
+                            {sg.fix.note}
+                          </div>
+                        );
+                      return null;
+                    })}
                     {err?.pi === pi && (
                       <div
                         key={err.id}
-                        className="note-in f-hand mt-0.5 text-[19px] leading-[1.15] text-[var(--red)] sm:text-[21px]"
+                        className={`note-in f-hand mt-0.5 text-[19px] leading-[1.15] sm:text-[21px] ${
+                          err.good ? 'text-[var(--pen)]' : 'text-[var(--red)]'
+                        }`}
                       >
-                        ✗ {err.text}
+                        {err.good ? '✓' : '✗'} {err.text}
                       </div>
                     )}
                   </div>
@@ -720,86 +660,80 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
         </div>
       </main>
 
-      {/* ─── tool tray ─── */}
-      <footer className="tray relative z-20 shrink-0 px-2 pb-[max(10px,env(safe-area-inset-bottom))] pt-2 sm:px-4 sm:pt-2.5">
-        <div className="mx-auto mb-2 flex min-h-5 max-w-[900px] items-center px-1 text-[12.5px] text-[#a9b3af] sm:text-[13px]">
-          {coachText && stage === 'work' ? (
-            <div key={coachText} className="note-in coach w-full rounded-md px-3 py-1.5 text-center text-[14px] font-semibold">
-              {coachText}
-            </div>
-          ) : stage === 'review' ? (
-            <span className="text-[#f0b49a]">Rot markiert: Das hätte noch gefehlt.</span>
-          ) : stampArmed && stage === 'work' ? (
-            <span className="text-[#f6dd6c]">Stempel bereit – tippe aufs Papier, wo er hin soll.</span>
-          ) : armedTool ? (
-            <span className="line-clamp-2 leading-snug">
-              <b
-                className="f-cond mr-1.5 text-[12.5px]"
-                style={{ color: armedTool.color === '#3a3a3a' ? '#cfc7b6' : armedTool.color }}
+      {/* ─── bottom: answer options, or status + approval stamp ─── */}
+      <footer className="tray relative z-20 shrink-0 px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5 sm:px-4">
+        {panelOpen ? (
+          <div key={picked} className="note-in mx-auto max-w-[900px]">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="f-cond text-[14px] text-white sm:text-[15px]">Was stimmt hier nicht?</div>
+              <button
+                className="rounded-md px-2.5 py-1 text-[13.5px] font-semibold text-[#b9c3bf] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.15)] hover:text-white"
+                onClick={looksFine}
               >
-                {armedTool.label} – wann?
-              </b>
-              {armedTool.when}
-            </span>
-          ) : picked ? (
-            <span>Welches Werkzeug verbessert diese Stelle?</span>
-          ) : (
-            <span className="text-[#6f7c78]">{day.phase}</span>
-          )}
-        </div>
-
-        <div className="mx-auto flex max-w-[900px] items-stretch gap-2 sm:gap-4">
-          <div className="toolgrid flex-1" style={{ '--cols-m': colsM, '--cols-d': day.tools.length } as CSSProperties}>
-            {day.tools.map((id, i) => (
-              <ToolChip
-                key={id}
-                id={id}
-                on={armed === id}
-                title={`${TOOLS[id].label} (Taste ${i + 1})`}
-                aria-label={TOOLS[id].label}
-                role="button"
-                className={picked && !armed ? 'wiggle' : ''}
-                {...toolHandlers(id)}
-              />
-            ))}
+                Passt doch
+              </button>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {options.map((id, i) => {
+                const T = TOOLS[id];
+                const Icon = T.icon;
+                return (
+                  <button
+                    key={id}
+                    className={`choice ${wrong.includes(id) ? 'wrong' : ''}`}
+                    style={{ '--c': T.color } as CSSProperties}
+                    onClick={() => choose(id)}
+                    title={`Taste ${i + 1}`}
+                  >
+                    <span className="choice-ic">
+                      <Icon size={19} strokeWidth={2.25} aria-hidden />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="choice-txt block text-[14.5px] font-semibold leading-snug sm:text-[15px]">{T.problem}</span>
+                      <span className="f-cond mt-0.5 block text-[11px] text-[#8fa09a]">→ {T.label}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <button
-            id="bigstamp"
-            onClick={onBigStamp}
-            {...bigStampHandlers}
-            className={`bigstamp flex w-[80px] shrink-0 touch-none flex-col items-center justify-center gap-1 sm:w-[124px] ${
-              (allFixed && stage === 'work') || stage === 'review' ? 'ready' : ''
-            } ${stampArmed || stampDrag ? 'lifted' : ''}`}
-            aria-label={stage === 'review' ? 'Weiter' : 'Freigeben'}
-            title="Antippen und aufs Papier tippen – oder direkt aufs Papier ziehen (Enter: Mitte)"
-          >
-            {stage === 'review' ? <ArrowRight size={26} /> : <Stamp size={26} />}
-            <span className="f-cond text-[11px] sm:text-[13px]">
-              {stage === 'review' ? 'Weiter' : stampArmed ? 'Aufs Papier!' : 'Freigeben'}
-            </span>
-          </button>
-        </div>
+        ) : (
+          <div className="mx-auto flex max-w-[900px] items-center gap-3">
+            <div className="min-w-0 flex-1 text-[14px] leading-snug text-[#a9b3af]">
+              {coachText && stage === 'work' ? (
+                <div key={coachText} className="note-in coach rounded-md px-3 py-2 text-[14px] font-semibold">
+                  {coachText}
+                </div>
+              ) : stage === 'review' ? (
+                <span className="text-[#f0b49a]">Rot: Das hätte noch gefehlt.</span>
+              ) : stampArmed ? (
+                <span className="text-[#f6dd6c]">Stempel bereit – tippe aufs Papier.</span>
+              ) : allFixed ? (
+                <span className="text-[#f6dd6c]">Alles erledigt – freigeben!</span>
+              ) : (
+                <span>Stelle antippen, die nicht stimmt.</span>
+              )}
+            </div>
+            <button
+              id="bigstamp"
+              onClick={onBigStamp}
+              {...bigStampHandlers}
+              className={`bigstamp flex h-[58px] w-[132px] shrink-0 touch-none items-center justify-center gap-2 sm:w-[160px] ${
+                (allFixed && stage === 'work') || stage === 'review' ? 'ready' : ''
+              } ${stampArmed || stampDrag ? 'lifted' : ''}`}
+              aria-label={stage === 'review' ? 'Weiter' : 'Freigeben'}
+              title="Antippen und aufs Papier tippen – oder direkt aufs Papier ziehen (Enter: Mitte)"
+            >
+              {stage === 'review' ? <ArrowRight size={24} /> : <Stamp size={24} />}
+              <span className="f-cond text-[13px] sm:text-[14px]">
+                {stage === 'review' ? 'Weiter' : stampArmed ? 'Aufs Papier!' : 'Freigeben'}
+              </span>
+            </button>
+          </div>
+        )}
       </footer>
 
-      {/* floating score pops */}
-      <div className="pointer-events-none fixed inset-0 z-50">
-        {pops.map((p) => (
-          <div
-            key={p.id}
-            className="pop f-cond absolute whitespace-nowrap text-[22px]"
-            style={{
-              left: p.x,
-              top: p.y - 10,
-              color: p.bad ? '#ff7a66' : '#ffd23c',
-              textShadow: '0 2px 0 rgba(0,0,0,.55)',
-            }}
-          >
-            {p.text}
-          </div>
-        ))}
-      </div>
-
-      {/* cheat sheet: which tool when */}
+      {/* cheat sheet */}
       {help && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 sm:items-center" onClick={() => setHelp(false)}>
           <div
@@ -807,7 +741,7 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between">
-              <div className="f-cond text-[15px] text-white">Welches Werkzeug wann?</div>
+              <div className="f-cond text-[15px] text-white">Spickzettel · Tag {day.id}</div>
               <button className="iconbtn" onClick={() => setHelp(false)} aria-label="Schließen">
                 <X size={20} />
               </button>
@@ -823,13 +757,6 @@ export function Desk({ day, tutorial, muted, onToggleMute, onExit, onDone, onTut
           <div className="stamp-carried">
             <RubberStamp missed={openCount} />
           </div>
-        </div>
-      )}
-
-      {/* drag ghost */}
-      {drag && (
-        <div className="pointer-events-none fixed z-50" style={{ left: drag.x - 36, top: drag.y - 52 }}>
-          <ToolChip id={drag.tool} on className="w-[72px] rotate-[-6deg] opacity-95" />
         </div>
       )}
     </div>

@@ -42,7 +42,6 @@ export function App() {
     setSave((s) => ({
       ...s,
       stars: { ...s.stars, [r.dayId]: Math.max(st, s.stars[r.dayId] ?? 0) },
-      best: { ...s.best, [r.dayId]: Math.max(r.score, s.best[r.dayId] ?? 0) },
     }));
     setResult(r);
     setScreen('report');

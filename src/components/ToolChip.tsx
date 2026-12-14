@@ -46,8 +46,8 @@ export function ToolGuide({ rule, tools }: { rule: string; tools: ToolId[] }) {
         >
           <ToolChip id={id} small className="shrink-0" />
           <div className="min-w-0">
-            <div className="text-[14px] leading-snug text-[#efe8d8] sm:text-[15px]">{TOOLS[id].when}</div>
-            <div className="f-doc mt-0.5 text-[12.5px] leading-snug text-[#9fb0aa] sm:text-[13px]">{TOOLS[id].ex}</div>
+            <div className="text-[14px] font-semibold leading-snug text-[#efe8d8] sm:text-[15px]">{TOOLS[id].problem}</div>
+            <div className="mt-0.5 text-[12.5px] leading-snug text-[#9fb0aa] sm:text-[13px]">→ {TOOLS[id].desc}</div>
           </div>
         </div>
       ))}

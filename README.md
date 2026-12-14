@@ -8,14 +8,14 @@ und gibst sie frei.
 
 ## So funktioniert's
 
-1. Werkzeug wählen (Stempel unten) – oder zuerst eine Textstelle antippen.
-2. Die Stelle antippen, die damit besser wird. Sie wird umgeschrieben, am Rand steht kurz, warum.
+1. Eine Stelle antippen, die nicht stimmt.
+2. Aus drei Möglichkeiten wählen, was das Problem ist – in Alltagssprache, z. B. „Die Zahl der Teilnehmenden ist nicht begründet“.
+   Richtig gewählt, wird die Stelle umgeschrieben, am Rand steht das passende Open-Science-Werkzeug und kurz, warum.
 3. Fertig? Den **Freigabe-Stempel** nehmen (antippen oder ziehen) und irgendwo aufs Papier drücken. Übersehene Stellen werden rot gezeigt.
 
-Nicht jeder Satz ist ein Problem – manche Stellen sind schon vorbildlich. Treffer in Serie geben bis ×4,
-Fehlgriffe kosten Punkte, schnelle Freigaben bringen einen Tempobonus.
-Unsicher, welches Werkzeug? Das **?** oben zeigt pro Tag eine Merkregel und wann welches Werkzeug passt.
-PC: Werkzeuge lassen sich auch ziehen; Tasten 1–8, Enter = freigeben, H = Tipp, ? = Werkzeughilfe.
+Nicht jeder Satz ist ein Problem – passt eine Stelle doch, tippt man „Passt doch“ (kostet nichts).
+Statt Punkten gibt es pro Tag bis zu drei Sterne: für wenig Fehlgriffe, keine Tipps und nichts Übersehenes.
+Der **?**-Spickzettel zeigt alle Probleme und Werkzeuge des Tages. PC: Tasten 1–3 wählen, Enter = freigeben, H = Tipp.
 
 ## Inhalte
 

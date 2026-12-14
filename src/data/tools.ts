@@ -50,6 +50,8 @@ export interface Tool {
   icon: LucideIcon;
   color: string;
   desc: string;
+  /** the problem it solves, in plain words (shown as an answer option) */
+  problem: string;
   /** when to reach for it */
   when: string;
   /** typical signal words */
@@ -60,6 +62,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   praereg: {
     id: 'praereg',
     label: 'Präreg',
+    problem: 'Was getestet wird, steht nicht vorab fest',
     icon: CalendarCheck,
     color: '#2f6fdb',
     desc: 'Hypothesen und Plan vor der Erhebung mit Zeitstempel festhalten.',
@@ -69,6 +72,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   plan: {
     id: 'plan',
     label: 'Analyseplan',
+    problem: 'Wie ausgewertet wird, entscheidet sich erst später',
     icon: ListChecks,
     color: '#7b4fd6',
     desc: 'Ausschlüsse, Tests und Kovariaten vorab festlegen.',
@@ -78,6 +82,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   power: {
     id: 'power',
     label: 'Stichprobe',
+    problem: 'Die Zahl der Teilnehmenden ist nicht begründet',
     icon: Gauge,
     color: '#d9822b',
     desc: 'Stichprobengröße vorab per Poweranalyse begründen.',
@@ -87,6 +92,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   explor: {
     id: 'explor',
     label: 'Explorativ',
+    problem: 'Ein Zufallsfund wird als geplant verkauft',
     icon: Compass,
     color: '#1f9a8a',
     desc: 'Ungeplante Befunde ehrlich als explorativ kennzeichnen.',
@@ -96,6 +102,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   dmp: {
     id: 'dmp',
     label: 'DMP',
+    problem: 'Unklar, wo die Daten liegen, wie lange – und ob sie geteilt werden',
     icon: Database,
     color: '#4d7c0f',
     desc: 'Datenmanagementplan: vorab klären, wo Daten sicher liegen, wie lange sie aufbewahrt und wie sie geteilt werden.',
@@ -105,6 +112,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   anonym: {
     id: 'anonym',
     label: 'Anonym',
+    problem: 'Personen sind erkennbar',
     icon: EyeOff,
     color: '#3a3a3a',
     desc: 'Personen schützen: Namen und Orte pseudonymisieren oder vergröbern.',
@@ -114,6 +122,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   repo: {
     id: 'repo',
     label: 'Repositorium',
+    problem: 'Material wird nicht offen und dauerhaft geteilt',
     icon: Archive,
     color: '#2f6fdb',
     desc: 'Dauerhaft archivieren, mit DOI – z. B. Zenodo oder OSF.',
@@ -123,6 +132,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   codebook: {
     id: 'codebook',
     label: 'Codebook',
+    problem: 'Niemand versteht, was in den Variablen steckt',
     icon: BookOpen,
     color: '#b8862b',
     desc: 'Jede Variable erklären: Name, Bedeutung, Wertebereich.',
@@ -132,6 +142,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   lizenz: {
     id: 'lizenz',
     label: 'Lizenz',
+    problem: 'Unklar, was andere damit machen dürfen',
     icon: FileBadge,
     color: '#2e8b57',
     desc: 'Nachnutzung regeln: CC BY für Daten und Material, MIT für Code.',
@@ -141,6 +152,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   repro: {
     id: 'repro',
     label: 'Repro',
+    problem: 'Andere können es nicht nachrechnen (Pfade, Versionen, Formate)',
     icon: SquareTerminal,
     color: '#c2410c',
     desc: 'Läuft überall: offene Formate, relative Pfade, Versionen, Seed.',
@@ -150,6 +162,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   journal: {
     id: 'journal',
     label: 'Journal-Wahl',
+    problem: 'Das Journal wird nur nach Prestige gewählt',
     icon: Newspaper,
     color: '#0e7490',
     desc: 'Zeitschrift nach Passung wählen: liest meine Community das? Offene Praxis (Registered Reports, Open Data)? Faire Kosten?',
@@ -159,6 +172,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   policy: {
     id: 'policy',
     label: 'Policy',
+    problem: 'Geraten statt nachgelesen, was erlaubt ist',
     icon: FileKey,
     color: '#be185d',
     desc: 'Rechte klären: Erlaubt das Journal Preprints? Welche Version darf wann wohin? (Sherpa Romeo, Vertrag, Call for Papers)',
@@ -168,6 +182,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   preprint: {
     id: 'preprint',
     label: 'Preprint',
+    problem: 'Ergebnisse werden unnötig lange zurückgehalten',
     icon: Send,
     color: '#d9822b',
     desc: 'Ergebnisse sofort frei teilen – vor dem Peer Review, mit DOI.',
@@ -177,6 +192,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   oa: {
     id: 'oa',
     label: 'Open Access',
+    problem: 'Das Paper ist nicht frei lesbar – oder die Gebühr ungeklärt',
     icon: LockOpen,
     color: '#e8590c',
     desc: 'Frei lesbar: Diamond (0 €), Gold (Gebühr – oft über Publikationsfonds oder DEAL gedeckt) oder Green (Manuskript ins Repositorium).',
@@ -186,6 +202,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   pruefen: {
     id: 'pruefen',
     label: 'Prüfen',
+    problem: 'Das Journal wirkt unseriös',
     icon: SearchCheck,
     color: '#7b4fd6',
     desc: 'Think. Check. Submit. – Journal prüfen: DOAJ, Review, Herausgeber.',
@@ -195,6 +212,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   credit: {
     id: 'credit',
     label: 'CRediT',
+    problem: 'Wer was beigetragen hat, ist unfair oder unsichtbar',
     icon: Users,
     color: '#1f9a8a',
     desc: 'Wer hat was beigetragen? Rollen transparent und fair ausweisen.',
@@ -204,6 +222,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   klartext: {
     id: 'klartext',
     label: 'Klartext',
+    problem: 'Zu viel Fachjargon für Laien',
     icon: Languages,
     color: '#2f6fdb',
     desc: 'Fachjargon in verständliche Sprache übersetzen.',
@@ -213,6 +232,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   einordnen: {
     id: 'einordnen',
     label: 'Einordnen',
+    problem: 'Übertrieben – mehr, als die Daten zeigen',
     icon: Scale,
     color: '#c0392b',
     desc: 'Kein Hype: nur sagen, was die Daten zeigen – mit Unsicherheit.',
@@ -222,6 +242,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   oer: {
     id: 'oer',
     label: 'OER',
+    problem: 'Lehrmaterial ist gesperrt oder versteckt',
     icon: GraduationCap,
     color: '#2e8b57',
     desc: 'Lehrmaterial offen lizenzieren und auffindbar teilen.',
@@ -231,6 +252,7 @@ export const TOOLS: Record<ToolId, Tool> = {
   dashboard: {
     id: 'dashboard',
     label: 'Dashboard',
+    problem: 'Ergebnisse sind in Tabellen vergraben',
     icon: ChartColumn,
     color: '#b8862b',
     desc: 'Interaktiv: Leser:innen erkunden die Ergebnisse selbst.',
@@ -275,3 +297,7 @@ export function confusionNote(used: ToolId, correct: ToolId): string {
   if (pair('lizenz', 'oer')) return 'Fast! Bei Lehrmaterial heißt offen lizenziert und geteilt: OER.';
   return `Richtige Stelle, anderes Werkzeug. Gesucht: ${TOOLS[correct].when}`;
 }
+
+/** Tools so close that offering both as options would be unfair. */
+const TWINS: ToolId[][] = [['praereg', 'plan']];
+export const twinsOf = (id: ToolId): ToolId[] => TWINS.filter((t) => t.includes(id)).flat();

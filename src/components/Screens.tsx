@@ -16,12 +16,9 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-function Sheet({ children, tilt = -0.6, className = '' }: { children: ReactNode; tilt?: number; className?: string }) {
+function Sheet({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <div
-      className={`sheet-in paper rounded-[3px] px-5 py-6 sm:px-9 sm:py-8 ${className}`}
-      style={{ '--tilt': `${tilt}deg` } as CSSProperties}
-    >
+    <div className={`sheet-in paper rounded-[3px] px-5 py-6 sm:px-9 sm:py-8 ${className}`}>
       {children}
     </div>
   );
@@ -71,7 +68,7 @@ export function TitleScreen({
 }) {
   return (
     <Shell>
-      <Sheet tilt={-1.4} className="relative overflow-hidden">
+      <Sheet className="relative overflow-hidden">
         <div className="f-cond text-[12px] text-[#9a8b70]">Uni-Helpdesk · Zimmer 0.17</div>
         <h1 className="m-0 mt-1 text-[clamp(56px,17vw,104px)] font-black uppercase leading-[0.86] tracking-tight text-[var(--ink)] [font-stretch:68%]">
           Open
@@ -143,28 +140,33 @@ export function HowToScreen({ onGo }: { onGo: () => void }) {
     <Shell>
       <Sheet>
         <div className="f-cond text-[13px] text-[#9a8b70]">So geht's</div>
-        <Step n={1} label="Werkzeug wählen">
-          <div className="flex gap-2">
-            <ToolChip id="praereg" small on />
-            <ToolChip id="power" small />
-            <ToolChip id="plan" small />
+        <Step n={1} label="Stelle antippen, die nicht stimmt">
+          <div className="f-doc text-[15px] leading-relaxed">
+            Wir erheben, <span className="seg picked">bis das Ergebnis signifikant ist.</span>
           </div>
         </Step>
-        <Step n={2} label="Textstelle antippen, die damit besser wird">
-          <div className="f-doc text-[15px] leading-relaxed">
-            <span className="strike">Wir erheben, bis es signifikant ist.</span>
-            <br />
-            <span className="text-[var(--pen)]">N = 128 laut Poweranalyse.</span>
+        <Step n={2} label="Wählen, was das Problem ist">
+          <div className="space-y-1.5">
+            {(['power', 'anonym', 'oer'] as ToolId[]).map((id) => (
+              <div key={id} className={`flex items-center gap-2 text-[14px] ${id === 'power' ? 'font-bold text-[var(--ink)]' : 'text-[#8a7d66]'}`}>
+                <ToolChip id={id} small on={id === 'power'} className="shrink-0 scale-[0.8]" />
+                {TOOLS[id].problem}
+              </div>
+            ))}
+            <div className="f-doc pt-1 text-[15px]">
+              <span className="strike">bis das Ergebnis signifikant ist.</span>{' '}
+              <span className="text-[var(--pen)]">N = 128 laut Poweranalyse.</span>
+            </div>
           </div>
         </Step>
         <Step n={3} label="Fertig? Stempel nehmen und aufs Papier drücken – wohin du willst.">
           <div className="imprint inline-block -rotate-6 px-3 text-[24px] text-[var(--accent)]">Freigegeben</div>
         </Step>
         <ul className="m-0 mt-2 list-none space-y-1 p-0 text-[13.5px] text-[#5d523f]">
-          <li>Nicht alles ist falsch – manches passt schon so.</li>
-          <li>Unsicher, welches Werkzeug? Das <b>?</b> oben zeigt, wann welches passt.</li>
-          <li>Treffer in Serie: bis ×4. Daneben: −25. Übersehen: −50.</li>
-          <li className="hidden sm:list-item">PC: Werkzeuge auch ziehen oder Tasten 1–8 · Enter = freigeben.</li>
+          <li>Nicht alles ist falsch – passt eine Stelle doch, tippe „Passt doch“.</li>
+          <li>Sterne gibt es für wenig Fehlgriffe und nichts Übersehenes.</li>
+          <li>Der <b>?</b>-Spickzettel oben zeigt alle Probleme des Tages.</li>
+          <li className="hidden sm:list-item">PC: Tasten 1–3 wählen · Enter = freigeben · H = Tipp.</li>
         </ul>
       </Sheet>
       <button className="btn btn-primary mt-6 text-[17px]" onClick={onGo}>
@@ -243,7 +245,6 @@ export function ReportScreen({
           <Row k="Daneben" v={result.mistakes} />
           <Row k="Tipps" v={result.hints} />
           <Row k="Zeit" v={fmtTime(result.seconds)} />
-          <Row k="Punkte" v={result.score.toLocaleString('de-DE')} />
         </div>
 
         {result.missed.length > 0 && (
@@ -279,7 +280,7 @@ export function EndScreen({ stars, onHome }: { stars: Record<number, number>; on
   const total = DAYS.reduce((n, d) => n + (stars[d.id] ?? 0), 0);
   return (
     <Shell>
-      <Sheet tilt={1}>
+      <Sheet>
         <div className="f-cond text-[13px] text-[#9a8b70]">17:00 Uhr</div>
         <div className="mt-1 text-[clamp(40px,11vw,60px)] font-black uppercase leading-[0.9] text-[var(--ink)] [font-stretch:68%]">
           Feierabend
