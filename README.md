@@ -19,14 +19,14 @@ PC: Werkzeuge lassen sich auch ziehen; Tasten 1–8, Enter = freigeben, H = Tipp
 
 ## Inhalte
 
-Fünf Arbeitstage, 19 Fälle, 17 Werkzeuge – nach den Phasen der
+Fünf Arbeitstage, 21 Fälle, 20 Werkzeuge – nach den Phasen der
 [MüCOS-Infomodule](https://lukasroeseler.github.io/MueCOS-Infomodule/):
 
 | Tag | Phase | Werkzeuge |
 | --- | --- | --- |
-| 1 Planen | Planung & Design | Präregistrierung, Analyseplan, Stichprobenplanung, Explorativ kennzeichnen |
+| 1 Planen | Planung & Design | Präregistrierung, Analyseplan, Stichprobenplanung, Datenmanagementplan, Explorativ kennzeichnen |
 | 2 Teilen | Materialien & Daten | Anonymisieren, Repositorium/DOI, Codebook, Lizenz, Reproduzierbarkeit |
-| 3 Publizieren | Veröffentlichen | Preprint, Open Access, Think·Check·Submit, CRediT |
+| 3 Publizieren | Veröffentlichen | Think·Check·Submit, Wahl der Zeitschrift, Preprint- & Verlags-Policy (Sherpa Romeo), Preprint, Open Access (Diamond, Gold mit Publikationsfonds/DEAL, Green/Zweitveröffentlichung), CRediT |
 | 4 Erzählen | Kommunizieren | Klartext, Einordnen, OER, Dashboard |
 | 5 Großer Andrang | alles gemischt | 8 Werkzeuge |
 

@@ -5,13 +5,16 @@ import {
   CalendarCheck,
   ChartColumn,
   Compass,
+  Database,
   EyeOff,
   FileBadge,
+  FileKey,
   Gauge,
   GraduationCap,
   Languages,
   ListChecks,
   LockOpen,
+  Newspaper,
   Scale,
   SearchCheck,
   Send,
@@ -24,11 +27,14 @@ export type ToolId =
   | 'plan'
   | 'power'
   | 'explor'
+  | 'dmp'
   | 'anonym'
   | 'repo'
   | 'codebook'
   | 'lizenz'
   | 'repro'
+  | 'journal'
+  | 'policy'
   | 'preprint'
   | 'oa'
   | 'pruefen'
@@ -87,6 +93,15 @@ export const TOOLS: Record<ToolId, Tool> = {
     when: 'Im Ergebnisteil: Ein Befund war NICHT vorab geplant, wird aber als erwartet verkauft.',
     ex: '„fiel uns beim Auswerten auf … wie erwartet“',
   },
+  dmp: {
+    id: 'dmp',
+    label: 'DMP',
+    icon: Database,
+    color: '#4d7c0f',
+    desc: 'Datenmanagementplan: vorab klären, wo Daten sicher liegen, wie lange sie aufbewahrt und wie sie geteilt werden.',
+    when: 'Unklar, wo die Daten sicher liegen, wie lange sie aufbewahrt werden oder ob sie geteilt werden.',
+    ex: '„USB-Stick“ · „entscheiden wir nach dem Projekt“',
+  },
   anonym: {
     id: 'anonym',
     label: 'Anonym',
@@ -132,6 +147,24 @@ export const TOOLS: Record<ToolId, Tool> = {
     when: 'Der Code läuft nur auf einem Rechner: Pfade, Versionen, Dateiformate.',
     ex: 'C:/Users/… · „R“ ohne Version · .xlsx',
   },
+  journal: {
+    id: 'journal',
+    label: 'Journal-Wahl',
+    icon: Newspaper,
+    color: '#0e7490',
+    desc: 'Zeitschrift nach Passung wählen: liest meine Community das? Offene Praxis (Registered Reports, Open Data)? Faire Kosten?',
+    when: 'Das Journal ist seriös, wird aber nur nach Prestige oder Impact Factor ausgesucht.',
+    ex: '„Impact Factor 12“ · „Hauptsache bekannt“',
+  },
+  policy: {
+    id: 'policy',
+    label: 'Policy',
+    icon: FileKey,
+    color: '#be185d',
+    desc: 'Rechte klären: Erlaubt das Journal Preprints? Welche Version darf wann wohin? (Sherpa Romeo, Vertrag, Call for Papers)',
+    when: 'Jemand rät, was man teilen darf – statt die Preprint- oder Verlags-Policy nachzulesen.',
+    ex: '„die verbieten bestimmt Preprints“ · „ungelesen unterschrieben“',
+  },
   preprint: {
     id: 'preprint',
     label: 'Preprint',
@@ -146,9 +179,9 @@ export const TOOLS: Record<ToolId, Tool> = {
     label: 'Open Access',
     icon: LockOpen,
     color: '#e8590c',
-    desc: 'Frei lesbar publizieren: Diamond, Gold oder Green (Zweitveröffentlichung).',
-    when: 'Das veröffentlichte Paper liegt hinter einer Paywall – oder kostet hohe Gebühren.',
-    ex: '„Closed Access“ · „3.900 € Gebühr“',
+    desc: 'Frei lesbar: Diamond (0 €), Gold (Gebühr – oft über Publikationsfonds oder DEAL gedeckt) oder Green (Manuskript ins Repositorium).',
+    when: 'Das veröffentlichte Paper liegt hinter einer Paywall – oder die Gebühr ist ungeklärt.',
+    ex: '„Closed Access“ · „3.900 €, zahlen wir halt“',
   },
   pruefen: {
     id: 'pruefen',
@@ -228,7 +261,15 @@ export function confusionNote(used: ToolId, correct: ToolId): string {
   if (pair('repro', 'codebook')) return 'Der Code läuft – aber versteht jemand die Variablen?';
   if (pair('oa', 'preprint')) return 'Es geht ums Timing: teilen, bevor das Review durch ist.';
   if (pair('preprint', 'oa')) return 'Es geht um das veröffentlichte Paper: frei lesbar statt Paywall.';
-  if (pair('oa', 'pruefen')) return 'Erst prüfen, ob das Journal überhaupt seriös ist.';
+  if (pair(['oa', 'journal'], 'pruefen')) return 'Erst prüfen, ob das Journal überhaupt seriös ist.';
+  if (pair('pruefen', 'journal')) return 'Seriös ist es – aber passt es zu euch? Publikum, offene Praxis, Kosten.';
+  if (pair('oa', 'journal')) return 'Nicht der Zugang ist das Problem – das Journal wird nur nach Impact Factor gewählt.';
+  if (pair('journal', 'oa')) return 'Das Journal ist gesetzt – jetzt: Wie wird das Paper frei lesbar und bezahlbar?';
+  if (pair(['preprint', 'oa'], 'policy')) return 'Teilen ist richtig – aber erst nachlesen, was erlaubt ist (Sherpa Romeo, Vertrag).';
+  if (pair('policy', ['preprint', 'oa'])) return 'Die Rechte sind geklärt – hier fehlt das Teilen selbst.';
+  if (pair(['praereg', 'plan', 'power'], 'dmp')) return 'Nicht Hypothese oder Auswertung – es geht um die Daten selbst: speichern, aufbewahren, teilen.';
+  if (pair(['repo', 'anonym', 'lizenz'], 'dmp')) return 'Fast – aber das ist ein Plan für später: Wo, wie lange, wer? Das regelt der DMP.';
+  if (pair('dmp', ['praereg', 'plan', 'power'])) return 'Nicht der Umgang mit den Daten – hier fehlt der wissenschaftliche Plan.';
   if (pair('klartext', 'einordnen')) return 'Verständlich ist es schon – aber übertrieben. Was zeigen die Daten wirklich?';
   if (pair('einordnen', 'klartext')) return 'Die Aussage stimmt – aber versteht das ein Laie?';
   if (pair('lizenz', 'oer')) return 'Fast! Bei Lehrmaterial heißt offen lizenziert und geteilt: OER.';

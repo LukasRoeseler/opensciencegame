@@ -50,8 +50,8 @@ export const DAYS: Day[] = [
     id: 1,
     title: 'Planen',
     phase: 'Planung & Design',
-    rule: 'Steht da ein Plan (vor den Daten)? → Präreg, Analyseplan, Stichprobe. Stehen da schon Ergebnisse? → Ungeplantes nur noch als Explorativ kennzeichnen.',
-    tools: ['praereg', 'plan', 'power', 'explor'],
+    rule: 'Steht da ein Plan (vor den Daten)? → Präreg, Analyseplan, Stichprobe. Unklar, wo die Daten liegen, wie lange, ob sie geteilt werden? → DMP. Stehen da schon Ergebnisse? → Ungeplantes nur noch als Explorativ kennzeichnen.',
+    tools: ['praereg', 'plan', 'power', 'dmp', 'explor'],
     docs: [
       {
         id: '1a',
@@ -214,6 +214,50 @@ export const DAYS: Day[] = [
               'Ein Registered Report ist schon die stärkste Form der Präregistrierung!'
             )
           ),
+        ],
+      },
+      {
+        id: '1e',
+        kind: 'Förderantrag · Forschungsdaten',
+        from: 'Jonas B. · Soziologie',
+        note: 'Der Abschnitt zu Daten ist Pflicht. Reicht das so?',
+        body: [
+          p('Studie', s('Online-Befragung von 600 Pflegekräften zur Arbeitsbelastung.')),
+          p(
+            'Speicherung',
+            f(
+              'Die Daten liegen auf meinem Laptop, Backup auf einem USB-Stick.',
+              'dmp',
+              'Speicherung auf dem Uni-Server, verschlüsselt, tägliches Backup; Zugriff nur fürs Projektteam.',
+              'Ein DMP klärt vorab: Wo liegen die Daten sicher?'
+            )
+          ),
+          p(
+            'Aufbewahrung',
+            f(
+              'Wie lange wir die Daten aufheben, entscheiden wir nach dem Projekt.',
+              'dmp',
+              'Aufbewahrung: 10 Jahre nach Projektende, wie es die gute wissenschaftliche Praxis verlangt.',
+              'Aufbewahrungsfristen gehören in den Plan, nicht ans Ende.'
+            )
+          ),
+          p(
+            'Formate',
+            s(
+              'Rohdaten als .csv, Fragebogen als PDF.',
+              'Offene, langlebige Formate – vorbildlich!'
+            )
+          ),
+          p(
+            'Nachnutzung',
+            f(
+              'Ob wir die Daten teilen, überlegen wir am Ende.',
+              'dmp',
+              'Anonymisierte Daten nach Projektende auf Zenodo (CC BY). Die Einwilligung dafür holen wir schon bei der Befragung ein.',
+              'Teilen früh planen – sonst fehlt später die Einwilligung.'
+            )
+          ),
+          p('Ethik', s('Das Ethikvotum ist beantragt.', 'Schon geregelt – nichts zu tun.')),
         ],
       },
     ],
@@ -391,8 +435,8 @@ export const DAYS: Day[] = [
     id: 3,
     title: 'Publizieren',
     phase: 'Veröffentlichen',
-    rule: 'Vor dem Review teilen → Preprint. Das fertige Paper frei lesbar → Open Access. Unseriöses Journal → Prüfen. Wer hat was gemacht → CRediT.',
-    tools: ['preprint', 'oa', 'pruefen', 'credit'],
+    rule: 'Unseriös? → Prüfen. Seriös, aber passt es? → Journal-Wahl. Darf ich das teilen? → Policy. Vor dem Review teilen → Preprint. Fertiges Paper frei lesbar → Open Access. Wer hat was gemacht → CRediT.',
+    tools: ['pruefen', 'journal', 'policy', 'preprint', 'oa', 'credit'],
     docs: [
       {
         id: '3a',
@@ -428,7 +472,7 @@ export const DAYS: Day[] = [
             'Antwort',
             f(
               'Klingt toll, wir schicken das Manuskript heute!',
-              ['oa', 'pruefen'],
+              ['oa', 'pruefen', 'journal'],
               'Danke, nein. Wir reichen bei einem Diamond-OA-Journal unseres Fachs ein.',
               'Diamond OA: frei lesbar, keine Gebühren. Für niemanden.'
             )
@@ -453,10 +497,19 @@ export const DAYS: Day[] = [
           p(
             'Journal',
             f(
-              'Ziel: HighImpact Review, Gold Open Access, 3.900 € Gebühr.',
+              'Ziel: HighImpact Review – Impact Factor 12, auch wenn unser Thema dort fast nie vorkommt.',
+              'journal',
+              'Ziel: das Fachjournal, das unsere Community liest – mit Open Data und Registered Reports.',
+              'Passung schlägt Impact Factor.'
+            )
+          ),
+          p(
+            'Kosten',
+            f(
+              'Gold Open Access, 3.900 € Gebühr – zahlen wir halt irgendwie.',
               'oa',
-              'Ziel: Diamond-OA-Journal des Fachs – frei lesbar, keine Gebühr.',
-              'Gold kostet oft APCs. Diamond: 0 € für alle.'
+              'Diamond OA (0 €) – oder Gold über den Publikationsfonds bzw. DEAL-Vertrag der Uni.',
+              'Gebühren nicht privat zahlen: Diamond, Fonds oder DEAL.'
             )
           ),
           p(
@@ -530,6 +583,15 @@ export const DAYS: Day[] = [
             )
           ),
           p(
+            'Regeln',
+            f(
+              'Ob die Konferenz Preprints erlaubt, weiß keiner – sicherheitshalber nichts hochladen.',
+              'policy',
+              'Call for Papers gelesen: arXiv-Preprints sind ausdrücklich erlaubt.',
+              'Policy nachlesen statt raten.'
+            )
+          ),
+          p(
             'Konferenz',
             s(
               'Seit 20 Jahren etabliert, Begutachtung durch das Programmkomitee mit offenen Kriterien.',
@@ -546,6 +608,42 @@ export const DAYS: Day[] = [
             )
           ),
           p('Team', s('Alle drei Teammitglieder, Rollen nach CRediT angegeben.', 'Fair und transparent. Nichts zu tun.')),
+        ],
+      },
+      {
+        id: '3e',
+        kind: 'Notizen · Paper angenommen',
+        from: 'Dr. Felix N. · Biologie',
+        note: 'Angenommen!! Hab schon alles erledigt, oder?',
+        body: [
+          p(
+            'Preprint',
+            f(
+              'Der Verlag will bestimmt, dass der Preprint verschwindet – hab ihn vorsorglich gelöscht.',
+              'policy',
+              'Laut Sherpa Romeo darf der Preprint bleiben – mit Link zur Verlagsversion.',
+              'Erst nachschauen: Die meisten Verlage erlauben Preprints.'
+            )
+          ),
+          p(
+            'Vertrag',
+            f(
+              'Das Copyright-Formular habe ich ungelesen unterschrieben.',
+              'policy',
+              'Vertrag gelesen: Wir behalten das Recht, das akzeptierte Manuskript zu teilen.',
+              'Rechte kennen, bevor man sie abgibt.'
+            )
+          ),
+          p(
+            'Zugang',
+            f(
+              'Das Paper erscheint Closed Access – das Manuskript bleibt in der Schublade.',
+              'oa',
+              'Nach 12 Monaten kommt das akzeptierte Manuskript ins Uni-Repositorium (Green OA).',
+              'Green OA: Zweitveröffentlichungsrecht nach § 38 Abs. 4 UrhG.'
+            )
+          ),
+          p('Daten', s('Daten und Code liegen auf Zenodo, mit DOI und CC BY.', 'Vorbildlich – nichts zu tun.')),
         ],
       },
     ],
