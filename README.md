@@ -1,24 +1,43 @@
-# OPEN DESK — Open Science Helpdesk (Prototyp)
+# OPEN DESK — Open Science Helpdesk
 
-Ein konstruktives, taktiles Browser- & Smartphone-Videospiel, in dem Spieler:innen einen **Open Science Support Desk** leiten und Forschenden aus verschiedenen Fächern dabei helfen, ihre Projekte offen, nachvollziehbar und fair umzusetzen.
+Browser- und Smartphone-Spiel über gute Forschungspraxis. Du sitzt am Helpdesk der Uni; Forschende bringen
+Studienpläne, Data Statements, Transkripte, Pressemitteilungen. Du verbesserst sie mit Open-Science-Werkzeugen
+und gibst sie frei.
 
-Die Inhalte orientieren sich an den 4 Phasen der [MüCOS-Infomodule](https://lukasroeseler.github.io/MueCOS-Infomodule/):
-1. **Forschungsfragen & Planung** (Discovery vs. Justification, Präregistrierung, Analyseplan, Registered Reports)
-2. **Materialien & Daten** (Anonymisierung, FAIR & CARE in der qualitativen Forschung, Open Code, Codebooks, Lizenzen, Zenodo & DOI)
-3. **Ergebnisse veröffentlichen** (Think-Check-Submit, Diamond Open Access, Budget-Entscheidungen, Preprints)
-4. **Ergebnisse kommunizieren** (Laienverständliche Wissenschaftskommunikation, OER, interaktive Dashboards)
+**Spielen:** https://lukasroeseler.github.io/opensciencegame/
 
-## Lokal starten
+## So funktioniert's
+
+1. Werkzeug wählen (Stempel unten) – oder zuerst eine Textstelle antippen.
+2. Die Stelle antippen, die damit besser wird. Sie wird umgeschrieben, am Rand steht kurz, warum.
+3. Fertig? **Freigeben.** Übersehene Stellen werden rot gezeigt.
+
+Nicht jeder Satz ist ein Problem – manche Stellen sind schon vorbildlich. Treffer in Serie geben bis ×4,
+Fehlgriffe kosten Punkte, schnelle Freigaben bringen einen Tempobonus.
+PC: Werkzeuge lassen sich auch ziehen; Tasten 1–8, Enter = freigeben, H = Tipp.
+
+## Inhalte
+
+Fünf Arbeitstage, 19 Fälle, 17 Werkzeuge – nach den Phasen der
+[MüCOS-Infomodule](https://lukasroeseler.github.io/MueCOS-Infomodule/):
+
+| Tag | Phase | Werkzeuge |
+| --- | --- | --- |
+| 1 Planen | Planung & Design | Präregistrierung, Analyseplan, Stichprobenplanung, Explorativ kennzeichnen |
+| 2 Teilen | Materialien & Daten | Anonymisieren, Repositorium/DOI, Codebook, Lizenz, Reproduzierbarkeit |
+| 3 Publizieren | Veröffentlichen | Preprint, Open Access, Think·Check·Submit, CRediT |
+| 4 Erzählen | Kommunizieren | Klartext, Einordnen, OER, Dashboard |
+| 5 Großer Andrang | alles gemischt | 8 Werkzeuge |
+
+Alle Fälle stehen in [`src/data/days.ts`](src/data/days.ts) und lassen sich dort ergänzen.
+Für Seminare springt `?day=3` direkt zu Tag 3.
+
+## Entwickeln
 
 ```bash
 npm install
-npm run dev
+npm run dev      # lokal
+npm run build    # Produktions-Build (dist/ + Kopie im Repo-Root für Branch-Pages)
 ```
 
-## Produktions-Build (z. B. für GitHub Pages)
-
-```bash
-npm run build
-```
-
-Ein GitHub-Pages-Workflow liegt bereits unter `.github/workflows/deploy.yml` bereit.
+Deployment über GitHub Pages (`.github/workflows/deploy.yml`).

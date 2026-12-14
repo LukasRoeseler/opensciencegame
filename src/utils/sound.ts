@@ -92,11 +92,12 @@ class SoundEngine {
     noise.start(now);
   }
 
-  public playSuccessStep() {
+  public playSuccessStep(combo = 1) {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const notes = [523.25, 659.25]; // C5 -> E5
+    const k = Math.pow(2, Math.min(combo - 1, 7) / 12);
+    const notes = [523.25 * k, 659.25 * k, 783.99 * k];
     notes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -128,6 +129,24 @@ class SoundEngine {
     gain.connect(ctx.destination);
     osc.start(now);
     osc.stop(now + 0.17);
+  }
+
+  public playStar(i: number) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const f = [659.25, 783.99, 1046.5][i] ?? 1046.5;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(f, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.52);
   }
 
   public playTerminalRun(success: boolean) {
